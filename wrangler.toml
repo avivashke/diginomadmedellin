@@ -9,5 +9,5 @@ pages_build_output_dir = ".vercel/output/static"
 [[d1_databases]]
 binding = "DB"
 database_name = "nomadhub-db"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "74fdc896-3b62-450c-a7ff-400504921025"
 migrations_dir = "migrations"
