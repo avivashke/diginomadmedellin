@@ -1,0 +1,35 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+
+# Next.js & Cloudflare
+/.next/
+/out/
+/.vercel/
+/.wrangler/
+/build
+
+# Environment & secrets
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.dev.vars
+SEED_ACCOUNTS.md
+
+# Testing & debug
+/coverage
+/playwright-report/
+/test-results/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS
+.DS_Store
+*.pem
+*.tsbuildinfo
+next-env.d.ts

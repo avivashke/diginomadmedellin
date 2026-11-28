@@ -1,0 +1,13 @@
+name = "nomadhub-colombia"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = ".vercel/output/static"
+
+# Cloudflare D1 Database Binding
+# After creating your D1 database (`npx wrangler d1 create nomadhub-db`),
+# replace `database_id` below or bind `DB` in Cloudflare Pages Dashboard -> Settings -> Functions -> D1 database bindings.
+[[d1_databases]]
+binding = "DB"
+database_name = "nomadhub-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
