@@ -1,0 +1,62 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { ensureDatabaseReady } from "@/lib/db/client";
+import type { ProfileRow } from "@/lib/db/types";
+import { verifyPassword } from "@/lib/auth/crypto";
+import { createSessionCookie, roleHomePath } from "@/lib/auth/session";
+import { checkRateLimit } from "@/lib/security/rate-limit";
+import { logAudit } from "@/lib/db/queries";
+
+export const runtime = "edge";
+
+const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6),
+  locale: z.enum(["en", "es", "he"]).optional().default("en"),
+});
+
+export async function POST(request: Request) {
+  const ip = request.headers.get("cf-connecting-ip") ?? "local";
+  const rl = checkRateLimit(`login:${ip}`, 20, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: "Too many login attempts. Try again shortly." }, { status: 429 });
+  }
+
+  try {
+    const body = await request.json();
+    const parsed = loginSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Please enter a valid email and password." }, { status: 400 });
+    }
+
+    const db = await ensureDatabaseReady();
+    const email = parsed.data.email.trim().toLowerCase();
+    const profile = await db
+      .prepare("SELECT * FROM profiles WHERE email = ? AND deleted_at IS NULL")
+      .bind(email)
+      .first<ProfileRow>();
+
+    if (!profile) {
+      return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
+    }
+
+    const ok = await verifyPassword(parsed.data.password, profile.password_hash);
+    if (!ok) {
+      return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
+    }
+
+    await createSessionCookie(profile);
+    await logAudit(profile.id, "auth.login", "profile", profile.id);
+
+    return NextResponse.json({
+      ok: true,
+      role: profile.role,
+      redirectTo: roleHomePath(profile.role, parsed.data.locale),
+    });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Login failed" },
+      { status: 500 }
+    );
+  }
+}

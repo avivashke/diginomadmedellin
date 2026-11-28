@@ -1,0 +1,192 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { BadgeCheck, Calendar, Clock, MapPin, Star } from "lucide-react";
+import { getCommissionRateBps, getProviderBySlug } from "@/lib/db/queries";
+import { getCurrentUser } from "@/lib/auth/session";
+import { isMockPaymentsMode } from "@/lib/payments";
+import { Avatar, Badge, Card } from "@/components/ui/primitives";
+import { BookingPanel } from "@/components/marketplace/BookingPanel";
+import { formatDate, formatUsd } from "@/lib/utils";
+
+export const runtime = "edge";
+
+export default async function ProviderProfilePage({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>;
+}) {
+  const { locale, slug } = await params;
+  const [data, user, rateBps] = await Promise.all([
+    getProviderBySlug(slug),
+    getCurrentUser(),
+    getCommissionRateBps(),
+  ]);
+
+  if (!data || (data.provider.status !== "approved" && user?.role !== "admin" && user?.id !== data.provider.user_id)) {
+    notFound();
+  }
+
+  const { provider, services, reviews } = data;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: provider.display_name,
+    description: provider.bio,
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: provider.city_name,
+      addressRegion: "Antioquia",
+      addressCountry: "CO",
+    },
+    aggregateRating:
+      provider.review_count > 0
+        ? {
+            "@type": "AggregateRating",
+            ratingValue: provider.rating_avg,
+            reviewCount: provider.review_count,
+          }
+        : undefined,
+  };
+
+  return (
+    <div className="container-page py-10">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+
+      <div className="mb-6 text-xs text-ink-500">
+        <Link href={`/${locale}/providers`} className="hover:underline">
+          Providers
+        </Link>{" "}
+        /{" "}
+        <Link href={`/${locale}/categories/${provider.category_slug}`} className="hover:underline">
+          {provider.category_name_en}
+        </Link>{" "}
+        / <span className="text-ink-900">{provider.display_name}</span>
+      </div>
+
+      <div className="grid gap-8 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <Card className="p-6 sm:p-8">
+            <div className="flex flex-wrap items-start gap-4">
+              <Avatar name={provider.display_name} size="lg" />
+              <div className="flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="font-display text-2xl font-bold text-ink-900 sm:text-3xl">
+                    {provider.display_name}
+                  </h1>
+                  {provider.verified_badge === 1 && (
+                    <Badge variant="emerald">
+                      <BadgeCheck className="h-3.5 w-3.5" /> Verified Pro
+                    </Badge>
+                  )}
+                </div>
+                <p className="mt-1 text-base text-ink-700">{provider.headline}</p>
+
+                <div className="mt-3 flex flex-wrap gap-4 text-xs text-ink-500">
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3.5 w-3.5 text-terracotta-500" />
+                    {provider.neighborhood_name}, {provider.city_name}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="h-3.5 w-3.5 text-emerald-700" />
+                    Responds in ~{provider.response_time_hours}h
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Calendar className="h-3.5 w-3.5 text-ink-500" />
+                    {provider.availability_note}
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-amber-800">
+                    <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                    {provider.rating_avg.toFixed(1)} ({provider.review_count} reviews)
+                  </span>
+                </div>
+
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {provider.languages.map((l) => (
+                    <Badge key={l} variant="neutral">
+                      {l === "he" ? "עברית (Hebrew)" : l === "es" ? "Español" : "English"}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 border-t border-sand-200 pt-5">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-ink-500">About</h2>
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-700">
+                {provider.bio}
+              </p>
+            </div>
+          </Card>
+
+          <Card className="p-6">
+            <h2 className="font-display text-xl font-bold text-ink-900">Transparent Fixed-Price Services</h2>
+            <div className="mt-4 divide-y divide-sand-200">
+              {services.map((svc) => (
+                <div key={svc.id} className="flex flex-wrap items-start justify-between gap-4 py-4 first:pt-0 last:pb-0">
+                  <div className="max-w-lg">
+                    <h3 className="font-semibold text-ink-900">{svc.title}</h3>
+                    <p className="mt-1 text-sm text-ink-500">{svc.description}</p>
+                    <span className="mt-1 inline-block text-xs text-ink-500">
+                      Turnaround: {svc.duration_label}
+                    </span>
+                  </div>
+                  <div className="text-end">
+                    <div className="text-lg font-bold text-emerald-900">{formatUsd(svc.price_cents)}</div>
+                    <div className="text-[11px] text-ink-500">
+                      {svc.pricing_type === "fixed" ? "Fixed price" : "Starting quote"}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card className="p-6">
+            <h2 className="font-display text-xl font-bold text-ink-900">
+              Verified Reviews ({reviews.length})
+            </h2>
+            {reviews.length === 0 ? (
+              <p className="mt-3 text-sm text-ink-500">
+                Reviews are published exclusively after completed NomadHub bookings.
+              </p>
+            ) : (
+              <div className="mt-4 space-y-4">
+                {reviews.map((rev) => (
+                  <div key={rev.id} className="rounded-xl bg-sand-50 p-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-semibold text-ink-900">
+                        {rev.customer_name ?? "Verified Customer"}
+                      </span>
+                      <span className="text-xs text-ink-500">{formatDate(rev.created_at, locale)}</span>
+                    </div>
+                    <div className="mt-1 text-xs font-semibold text-amber-600">
+                      {"★".repeat(rev.rating)}
+                      {"☆".repeat(5 - rev.rating)}
+                    </div>
+                    <p className="mt-2 text-sm text-ink-700">{rev.comment}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
+
+        <div>
+          <BookingPanel
+            locale={locale}
+            providerId={provider.id}
+            providerName={provider.display_name}
+            services={services}
+            commissionPercent={rateBps / 100}
+            isMockPayments={isMockPaymentsMode()}
+            isLoggedIn={Boolean(user)}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
