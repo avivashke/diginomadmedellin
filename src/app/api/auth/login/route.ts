@@ -40,6 +40,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
     }
 
+    if (profile.password_hash === "UNCLAIMED") {
+      return NextResponse.json(
+        {
+          error: "Admin password has not been set yet. Complete the one-time Admin Setup.",
+          needsAdminSetup: true,
+        },
+        { status: 409 }
+      );
+    }
+
     const ok = await verifyPassword(parsed.data.password, profile.password_hash);
     if (!ok) {
       return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });

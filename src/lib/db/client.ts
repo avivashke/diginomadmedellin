@@ -14,6 +14,7 @@ export interface CloudflareEnv {
   SESSION_SECRET?: string;
   NEXT_PUBLIC_APP_URL?: string;
   ADMIN_EMAIL?: string;
+  ADMIN_SETUP_CODE?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   STRIPE_SECRET_KEY?: string;
@@ -206,13 +207,8 @@ export async function ensureDatabaseReady(): Promise<D1Database> {
       );
     }
 
-    // Core seed accounts
+    // Core demo customer account (admin is provisioned exclusively via encrypted ADMIN_EMAIL)
     statements.push(
-      db
-        .prepare(
-          "INSERT OR IGNORE INTO profiles (id, email, password_hash, role, full_name, preferred_language, email_verified) VALUES (?, ?, ?, ?, ?, ?, 1)"
-        )
-        .bind("user_admin_demo", "admin@nomadhub.test", pwHash, "admin", "NomadHub Admin", "en"),
       db
         .prepare(
           "INSERT OR IGNORE INTO profiles (id, email, password_hash, role, full_name, preferred_language, email_verified) VALUES (?, ?, ?, ?, ?, ?, 1)"
@@ -388,7 +384,7 @@ export async function ensureDatabaseReady(): Promise<D1Database> {
     }
   }
 
-  // Optional ADMIN_EMAIL bootstrap
+  // Provision owner admin from encrypted Cloudflare secret ADMIN_EMAIL (password unclaimed until first setup)
   const adminEmail = getEnvVar("ADMIN_EMAIL")?.trim().toLowerCase();
   if (adminEmail && adminEmail.includes("@")) {
     const existingAdmin = await db
@@ -396,12 +392,11 @@ export async function ensureDatabaseReady(): Promise<D1Database> {
       .bind(adminEmail)
       .first<{ id: string }>();
     if (!existingAdmin) {
-      const pwHash = await hashPassword(SEED_PASSWORD_PLAIN);
       await db
         .prepare(
-          "INSERT OR IGNORE INTO profiles (id, email, password_hash, role, full_name, preferred_language, email_verified) VALUES (?, ?, ?, 'admin', 'Platform Owner', 'en', 1)"
+          "INSERT OR IGNORE INTO profiles (id, email, password_hash, role, full_name, preferred_language, email_verified) VALUES (?, ?, 'UNCLAIMED', 'admin', 'Platform Admin', 'he', 1)"
         )
-        .bind(`user_owner_${adminEmail.replace(/[^a-z0-9]/g, "")}`, adminEmail, pwHash)
+        .bind(`user_owner_${adminEmail.replace(/[^a-z0-9]/g, "")}`, adminEmail)
         .run();
     } else {
       await db.prepare("UPDATE profiles SET role = 'admin' WHERE id = ?").bind(existingAdmin.id).run();

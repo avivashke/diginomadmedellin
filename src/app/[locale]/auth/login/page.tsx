@@ -30,8 +30,17 @@ export default function LoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: loginEmail, password: loginPassword, locale }),
       });
-      const data = (await res.json()) as { ok?: boolean; redirectTo?: string; error?: string };
+      const data = (await res.json()) as {
+        ok?: boolean;
+        redirectTo?: string;
+        needsAdminSetup?: boolean;
+        error?: string;
+      };
       if (!res.ok) {
+        if (data.needsAdminSetup) {
+          router.push(`/${locale}/auth/admin-setup`);
+          return;
+        }
         setError(data.error ?? "Invalid credentials.");
         setLoading(false);
         return;
@@ -168,7 +177,6 @@ export default function LoginPage() {
             {[
               { label: "Customer (Alex Rivera → /dashboard)", email: "customer@nomadhub.test" },
               { label: "Provider (Camila Restrepo → /provider)", email: "provider@nomadhub.test" },
-              { label: "Admin (NomadHub Admin → /admin)", email: "admin@nomadhub.test" },
             ].map((demo) => (
               <button
                 key={demo.email}
