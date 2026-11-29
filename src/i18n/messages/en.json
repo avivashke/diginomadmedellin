@@ -1,6 +1,6 @@
 {
   "brand": {
-    "name": "NomadHub Colombia",
+    "name": "ColomBase",
     "tagline": "Trusted local experts in Medellín, verified for foreigners."
   },
   "nav": {
@@ -32,7 +32,7 @@
     "categoriesTitle": "Popular Service Categories",
     "categoriesSubtitle": "Every provider is manually vetted with Colombian ID and professional credentials.",
     "viewAll": "View all providers",
-    "howTitle": "How NomadHub Works",
+    "howTitle": "How ColomBase Works",
     "step1Title": "1. Browse Vetted Pros",
     "step1Desc": "Compare verified Medellín providers by language, neighborhood, transparent pricing, and real reviews.",
     "step2Title": "2. Book with Escrow Protection",
@@ -85,9 +85,9 @@
     "viewProfile": "View Profile"
   },
   "auth": {
-    "loginTitle": "Welcome back to NomadHub",
+    "loginTitle": "Welcome back to ColomBase",
     "loginSubtitle": "Sign in to manage your bookings, messages, or provider profile.",
-    "signupTitle": "Create your NomadHub account",
+    "signupTitle": "Create your ColomBase account",
     "signupSubtitle": "Join foreigners and vetted local pros in Medellín.",
     "email": "Email address",
     "password": "Password",
@@ -101,7 +101,7 @@
     "magicLinkBtn": "Email me a Magic Link",
     "googleBtn": "Continue with Google",
     "forgotLink": "Forgot password?",
-    "noAccount": "New to NomadHub?",
+    "noAccount": "New to ColomBase?",
     "hasAccount": "Already have an account?",
     "demoAccounts": "Quick Demo Login (Cloudflare D1 Seeded)"
   },

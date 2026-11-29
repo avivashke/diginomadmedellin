@@ -71,7 +71,7 @@ export async function POST(request: Request) {
 
     const mail = await sendNotificationEmail({
       to: email,
-      subject: "Verify your NomadHub Colombia email",
+      subject: "Verify your ColomBase email",
       html: `<p>Hi ${parsed.data.fullName},</p><p>Verify your email: <a href="${verifyUrl}">${verifyUrl}</a></p>`,
     });
 

@@ -1,6 +1,6 @@
 {
   "brand": {
-    "name": "NomadHub Colombia",
+    "name": "ColomBase",
     "tagline": "אנשי מקצוע מאומתים במדיין לזרים, נוודים וישראלים ברילוקיישן."
   },
   "nav": {
@@ -32,7 +32,7 @@
     "categoriesTitle": "קטגוריות שירות פופולריות",
     "categoriesSubtitle": "כל ספק עובר אימות ידני עם תעודת זהות קולומביאנית ורישיונות מקצועיים.",
     "viewAll": "לכל הספקים",
-    "howTitle": "איך NomadHub עובד",
+    "howTitle": "איך ColomBase עובד",
     "step1Title": "1. בוחרים ספק מאומת",
     "step1Desc": "משווים אנשי מקצוע במדיין לפי שפה, שכונה, מחיר שקוף וביקורות מאומתות.",
     "step2Title": "2. משלמים בהגנת Escrow",
@@ -85,9 +85,9 @@
     "viewProfile": "צפייה בפרופיל"
   },
   "auth": {
-    "loginTitle": "ברוכים השבים ל-NomadHub",
+    "loginTitle": "ברוכים השבים ל-ColomBase",
     "loginSubtitle": "התחברו לניהול הזמנות, הודעות או פרופיל הספק שלכם.",
-    "signupTitle": "יצירת חשבון ב-NomadHub",
+    "signupTitle": "יצירת חשבון ב-ColomBase",
     "signupSubtitle": "הצטרפו לקהילת הזרים והספקים המאומתים במדיין.",
     "email": "כתובת אימייל",
     "password": "סיסמה",
@@ -101,7 +101,7 @@
     "magicLinkBtn": "שליחת קישור קסם למייל",
     "googleBtn": "המשך עם Google",
     "forgotLink": "שכחתם סיסמה?",
-    "noAccount": "חדשים ב-NomadHub?",
+    "noAccount": "חדשים ב-ColomBase?",
     "hasAccount": "כבר יש לכם חשבון?",
     "demoAccounts": "כניסה מהירה לחשבונות הדמו (Cloudflare D1)"
   },

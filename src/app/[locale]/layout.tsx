@@ -5,6 +5,7 @@ import { getDictionary, isRtl, isValidLocale, type Locale } from "@/i18n";
 import { getCurrentUser } from "@/lib/auth/session";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { RegisterSW } from "@/components/pwa/RegisterSW";
 
 export const runtime = "edge";
 
@@ -57,6 +58,7 @@ export default async function LocaleLayout({
       className={`${jakarta.variable} ${fraunces.variable} ${heebo.variable}`}
     >
       <body className={rtl ? "font-[var(--font-hebrew)]" : "font-sans"}>
+        <RegisterSW />
         <div className="flex min-h-screen flex-col">
           <Navbar locale={safeLocale} dict={dict} user={user} />
           <main className="flex-1">{children}</main>

@@ -126,7 +126,7 @@ export function SettingsForm({
       <Card className="p-6">
         <h2 className="font-display text-lg font-bold text-ink-900">Privacy & Data Controls</h2>
         <p className="mt-1 text-sm text-ink-500">
-          Export your full NomadHub account data as JSON or permanently anonymize your profile.
+          Export your full ColomBase account data as JSON or permanently anonymize your profile.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Button

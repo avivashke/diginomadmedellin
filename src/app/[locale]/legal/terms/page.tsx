@@ -13,7 +13,7 @@ export default function TermsPage() {
         </p>
         <h2 className="font-semibold text-ink-900">1. Marketplace Role</h2>
         <p>
-          NomadHub Colombia operates a two-sided marketplace connecting international visitors and residents in Colombia with independent local service providers. Providers are independent contractors, not employees of NomadHub.
+          ColomBase operates a two-sided marketplace connecting international visitors and residents in Colombia with independent local service providers. Providers are independent contractors, not employees of ColomBase.
         </p>
         <h2 className="font-semibold text-ink-900">2. Verification & Badges</h2>
         <p>
@@ -21,7 +21,7 @@ export default function TermsPage() {
         </p>
         <h2 className="font-semibold text-ink-900">3. Escrow-Style Payments & 12% Commission</h2>
         <p>
-          Booking payments are captured at confirmation and held until the customer confirms service completion, or auto-released 14 calendar days after scheduled delivery if no dispute is opened. NomadHub retains a 12% platform fee (configurable by agreement).
+          Booking payments are captured at confirmation and held until the customer confirms service completion, or auto-released 14 calendar days after scheduled delivery if no dispute is opened. ColomBase retains a 12% platform fee (configurable by agreement).
         </p>
         <h2 className="font-semibold text-ink-900">4. Disputes & Refunds</h2>
         <p>

@@ -61,8 +61,8 @@ export async function POST(request: Request) {
     to: email,
     subject:
       parsed.data.type === "magic_link"
-        ? "Your NomadHub Magic Login Link"
-        : "Reset your NomadHub Password",
+        ? "Your ColomBase Magic Login Link"
+        : "Reset your ColomBase Password",
     html: `<p>Click here to continue: <a href="${link}">${link}</a> (expires in 30 minutes).</p>`,
   });
 

@@ -74,7 +74,7 @@ export default async function BundlesPage({
                 />
                 <p className="mt-2 flex items-center justify-center gap-1 text-[11px] text-ink-500">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
-                  100% Escrow Protected · Managed by NomadHub Medellín
+                  100% Escrow Protected · Managed by ColomBase Medellín
                 </p>
               </div>
             </Card>

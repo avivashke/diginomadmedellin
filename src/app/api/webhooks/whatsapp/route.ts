@@ -57,11 +57,11 @@ export async function POST(request: Request) {
 
     const replyBody =
       matchedProviders.length > 0
-        ? `NomadHub Medellín matched your request (${classification.categorySlug}) with:\n` +
+        ? `ColomBase Medellín matched your request (${classification.categorySlug}) with:\n` +
           matchedProviders
             .map((p) => `• ${p.display_name} (${p.neighborhood_name}, ★${p.rating_avg.toFixed(1)})`)
             .join("\n")
-        : `NomadHub Medellín received your request (${classification.categorySlug}). Our concierge will reply shortly.`;
+        : `ColomBase Medellín received your request (${classification.categorySlug}). Our concierge will reply shortly.`;
 
     if (waToken && waPhoneId && from !== "unknown") {
       const res = await fetch(`https://graph.facebook.com/v21.0/${waPhoneId}/messages`, {

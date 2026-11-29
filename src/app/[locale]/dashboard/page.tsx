@@ -105,7 +105,7 @@ export default async function CustomerDashboardPage({
                       </Badge>
                     </div>
                     <p className="mt-1 text-xs text-ink-500">
-                      Provider: {b.provider_name ?? "NomadHub Concierge"} · Created {formatDate(b.created_at, locale)}
+                      Provider: {b.provider_name ?? "ColomBase Concierge"} · Created {formatDate(b.created_at, locale)}
                     </p>
                   </div>
                   <div className="text-end">

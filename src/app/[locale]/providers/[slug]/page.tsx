@@ -151,7 +151,7 @@ export default async function ProviderProfilePage({
             </h2>
             {reviews.length === 0 ? (
               <p className="mt-3 text-sm text-ink-500">
-                Reviews are published exclusively after completed NomadHub bookings.
+                Reviews are published exclusively after completed ColomBase bookings.
               </p>
             ) : (
               <div className="mt-4 space-y-4">

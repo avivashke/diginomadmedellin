@@ -12,7 +12,7 @@ export async function sendNotificationEmail(input: {
   html: string;
 }): Promise<EmailSendResult> {
   const apiKey = getEnvVar("RESEND_API_KEY");
-  const from = getEnvVar("EMAIL_FROM") ?? "NomadHub Colombia <noreply@nomadhub.co>";
+  const from = getEnvVar("EMAIL_FROM") ?? "ColomBase <noreply@colombase.co>";
 
   if (!apiKey) {
     return {

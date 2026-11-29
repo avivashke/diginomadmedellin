@@ -10,7 +10,7 @@ export function Footer({ locale, dict }: { locale: Locale; dict: Dictionary }) {
         <div className="md:col-span-2">
           <div className="flex items-center gap-2 font-display text-lg font-bold text-white">
             <ShieldCheck className="h-5 w-5 text-terracotta-100" />
-            <span>NomadHub Colombia</span>
+            <span>ColomBase</span>
           </div>
           <p className="mt-3 max-w-md text-sm text-sand-200/80">{dict.footer.tagline}</p>
           <p className="mt-4 text-xs text-sand-300/70">
@@ -71,7 +71,7 @@ export function Footer({ locale, dict }: { locale: Locale; dict: Dictionary }) {
       </div>
 
       <div className="border-t border-emerald-800 py-5 text-center text-xs text-sand-300/70">
-        © {new Date().getFullYear()} NomadHub Colombia. {dict.footer.rights}
+        © {new Date().getFullYear()} ColomBase. {dict.footer.rights}
       </div>
     </footer>
   );

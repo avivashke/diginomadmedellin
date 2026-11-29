@@ -82,7 +82,7 @@ export default async function AdminPage({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <Badge variant="emerald">Admin Control Center · Cloudflare D1</Badge>
-          <h1 className="mt-2 font-display text-3xl font-bold text-ink-900">NomadHub Admin</h1>
+          <h1 className="mt-2 font-display text-3xl font-bold text-ink-900">ColomBase Admin</h1>
         </div>
         {pendingCount > 0 && (
           <Badge variant="amber">{pendingCount} Provider Application(s) Pending Review</Badge>

@@ -1,6 +1,6 @@
 {
   "brand": {
-    "name": "NomadHub Colombia",
+    "name": "ColomBase",
     "tagline": "Expertos locales verificados en Medellín para extranjeros."
   },
   "nav": {
@@ -32,7 +32,7 @@
     "categoriesTitle": "Categorías Populares",
     "categoriesSubtitle": "Cada proveedor es verificado manualmente con cédula colombiana y licencias profesionales.",
     "viewAll": "Ver todos los proveedores",
-    "howTitle": "Cómo Funciona NomadHub",
+    "howTitle": "Cómo Funciona ColomBase",
     "step1Title": "1. Explora Profesionales Verificados",
     "step1Desc": "Compara proveedores en Medellín por idioma, barrio, precios claros y reseñas reales.",
     "step2Title": "2. Reserva con Protección Escrow",
@@ -85,9 +85,9 @@
     "viewProfile": "Ver Perfil"
   },
   "auth": {
-    "loginTitle": "Bienvenido de nuevo a NomadHub",
+    "loginTitle": "Bienvenido de nuevo a ColomBase",
     "loginSubtitle": "Inicia sesión para gestionar tus reservas, mensajes o perfil de proveedor.",
-    "signupTitle": "Crea tu cuenta en NomadHub",
+    "signupTitle": "Crea tu cuenta en ColomBase",
     "signupSubtitle": "Únete a extranjeros y profesionales verificados en Medellín.",
     "email": "Correo electrónico",
     "password": "Contraseña",
@@ -101,7 +101,7 @@
     "magicLinkBtn": "Enviar Enlace Mágico",
     "googleBtn": "Continuar con Google",
     "forgotLink": "¿Olvidaste tu contraseña?",
-    "noAccount": "¿Nuevo en NomadHub?",
+    "noAccount": "¿Nuevo en ColomBase?",
     "hasAccount": "¿Ya tienes cuenta?",
     "demoAccounts": "Acceso Rápido Demo (Cloudflare D1)"
   },

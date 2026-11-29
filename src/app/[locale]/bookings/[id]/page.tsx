@@ -38,7 +38,7 @@ export default async function BookingDetailPage({
 
       <h1 className="font-display text-2xl font-bold text-ink-900 sm:text-3xl">{booking.title}</h1>
       <p className="mt-1 text-sm text-ink-500">
-        Customer: {booking.customer_name} · Provider: {booking.provider_name ?? "NomadHub Concierge"}
+        Customer: {booking.customer_name} · Provider: {booking.provider_name ?? "ColomBase Concierge"}
         {booking.preferred_date ? ` · Preferred date: ${booking.preferred_date}` : ""}
       </p>
 

@@ -59,7 +59,7 @@ export function Navbar({ locale, dict, user }: NavbarProps) {
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-800 text-sand-50 shadow-soft">
             <ShieldCheck className="h-5 w-5" />
           </span>
-          <span className="tracking-tight">NomadHub</span>
+          <span className="tracking-tight">ColomBase</span>
           <span className="hidden rounded-full bg-terracotta-100 px-2 py-0.5 font-sans text-[11px] font-semibold text-terracotta-700 sm:inline">
             Medellín
           </span>

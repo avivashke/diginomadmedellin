@@ -1,4 +1,4 @@
-# NomadHub Colombia
+# ColomBase
 
 Two-sided marketplace connecting foreigners (digital nomads, expats, long-term tourists, Israelis relocating) with verified local service providers in **Medellín, Colombia** — architected for multi-city expansion (Bogotá, Cartagena, Cali).
 
