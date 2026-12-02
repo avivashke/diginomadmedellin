@@ -1,19 +1,41 @@
-# ColomBase
+# ColomBase — Verified Expat & Digital Nomad Services Marketplace
 
-Two-sided marketplace connecting foreigners (digital nomads, expats, long-term tourists, Israelis relocating) with verified local service providers in **Medellín, Colombia** — architected for multi-city expansion (Bogotá, Cartagena, Cali).
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Cloudflare%20Pages-F38020?style=flat-square&logo=cloudflare&logoColor=white)](https://colombase.pages.dev)
+[![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Cloudflare D1](https://img.shields.io/badge/Cloudflare-Pages%20%2B%20D1-F38020?style=flat-square&logo=cloudflare&logoColor=white)](https://developers.cloudflare.com/d1/)
+[![Playwright](https://img.shields.io/badge/Tested%20with-Playwright%20%2B%20Vitest-2EAD33?style=flat-square&logo=playwright&logoColor=white)](https://playwright.dev/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](./LICENSE)
 
-**100% Cloudflare-native stack:** deployed on **Cloudflare Pages** with **Cloudflare D1** (SQLite at the edge). Zero Supabase dependency.
+A full-stack, trilingual (**English / Spanish / Hebrew RTL**) two-sided marketplace connecting international travelers, digital nomads, and relocating expats with verified local service providers in **Medellín, Colombia** — architected for multi-city expansion (Bogotá, Cartagena, Cali) on a **100% Cloudflare-native edge stack (Pages + D1)**.
+
+**Live Marketplace:** [colombase.pages.dev](https://colombase.pages.dev)
+
+---
 
 ## Key Features
-- **Trilingual UI (`EN` / `ES` / `HE`)** with native **Hebrew RTL** (`dir="rtl"`)
-- **Verified Medellín Directory**: 10 categories, 6 neighborhoods (El Poblado, Laureles, Envigado, Belén, Sabaneta, Centro), 15 approved providers + 1 pending application
-- **6 Search Filters & 4 Sort Modes**: keyword, category, neighborhood, language spoken, max USD price, minimum rating
-- **First-Party Cloudflare D1 Auth**: PBKDF2-SHA256 (100k iterations, workerd-compatible), HMAC-SHA256 signed HTTP-only cookies, email verification, magic link, forgot/reset password, role guards (`customer`, `provider`, `admin`), JSON data export, anonymizing deletion
-- **Provider Onboarding & Dashboard**: 3-step wizard with validated document upload (PDF/JPG/PNG, 5 MB cap), profile & availability editor, services CRUD, earnings overview
-- **Admin Control Center**: provider approval queue with document previews, commission rate setting (default 12%), categories & relocation bundles CRUD, GMV/revenue/escrow KPIs, audit log
-- **Bookings, Quotes & Escrow**: fixed-price bookings, custom quotes, relocation concierge bundles, message threads, 12% commission split, escrow capture → release (14-day auto-release rule) → dispute/refund, completed-booking-gated reviews
-- **Payments Abstraction**: `PaymentProvider` interface with `MockPaymentProvider` (labeled clearly when Stripe keys absent) and `StripeConnectProvider` (extensible for Wompi/PayU)
-- **WhatsApp Webhook**: `/api/webhooks/whatsapp` with Meta verification challenge and OpenAI LLM + EN/ES/HE keyword category routing
+
+- **Trilingual UI (`EN` / `ES` / `HE`):** Full localization including native Hebrew right-to-left (`dir="rtl"`) layout support.
+- **Verified Directory & Discovery:** 10 service categories, 6 Medellín neighborhoods (El Poblado, Laureles, Envigado, Belén, Sabaneta, Centro), 6 search filters, and 4 sort modes (keyword, category, neighborhood, spoken language, max USD price, minimum rating).
+- **First-Party Cloudflare D1 Auth:** `PBKDF2-SHA256` password hashing (100k iterations, `workerd`-compatible), `HMAC-SHA256` signed `HttpOnly` cookies, email verification, magic links, password reset, RBAC (`customer`, `provider`, `admin`), GDPR JSON data export, and anonymizing account deletion.
+- **Provider Onboarding & Dashboard:** 3-step onboarding wizard with validated verification uploads (PDF/JPG/PNG, 5 MB limit), availability & profile editor, service listings CRUD, and earnings dashboard.
+- **Bookings, Quotes & Escrow Engine:** Fixed-price bookings, custom quotes, relocation concierge bundles, message threads, 12% commission split, escrow capture → 14-day auto-release → dispute/refund flow, and completed-booking-gated reviews.
+- **Pluggable Payment Layer:** Clean `PaymentProvider` abstraction supporting `MockPaymentProvider` (for zero-key demos) and `StripeConnectProvider` (extensible for Wompi/PayU).
+- **Admin Control Center:** Provider approval queue with document previews, configurable commission rates, category & bundle management, GMV/revenue/escrow KPIs, and audit logs.
+- **WhatsApp Concierge Webhook:** `/api/webhooks/whatsapp` with Meta verification challenge and trilingual LLM + keyword intent routing.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Framework | Next.js 15, React 19, TypeScript 5.7, Tailwind CSS, Zod |
+| Edge Runtime & DB | Cloudflare Pages (`@cloudflare/next-on-pages`), Cloudflare D1 (17 SQLite tables) |
+| Testing | Vitest (unit/API) + Playwright (end-to-end) |
+| Architecture Docs | ADRs (`DECISIONS.md`), Mermaid ERD (`docs/ERD.md`), API reference (`docs/ROUTES.md`) |
+
+---
 
 ## Quick Start (Local Development)
 
@@ -25,24 +47,30 @@ npm run db:migrate:local
 npm run dev
 ```
 
-## Build & Verify for Cloudflare Pages
+### Verification & Edge Build
 
 ```bash
 npm run lint
 npm run typecheck
-npm run test
-npm run pages:build
+npm run test                     # Vitest unit & integration suite
+npm run test:e2e                 # Playwright E2E suite
+npm run pages:build              # Build for Cloudflare Pages edge runtime
 ```
 
-## Deploy to Cloudflare Pages + Cloudflare D1
-
-See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for the 3-minute Cloudflare Dashboard Git integration guide (or GitHub Actions automated deploy).
+---
 
 ## Documentation
-- [`DECISIONS.md`](DECISIONS.md) — Architecture & Cloudflare Pages/D1 decisions
-- [`CHANGELOG.md`](CHANGELOG.md) — Phase-by-phase release log
-- [`docs/ERD.md`](docs/ERD.md) — Mermaid Entity-Relationship Diagram (17 D1 tables)
-- [`docs/ROUTES.md`](docs/ROUTES.md) — Page & API route reference
-- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Cloudflare Pages + D1 deployment guide
-- [`docs/LAUNCH_PLAYBOOK.md`](docs/LAUNCH_PLAYBOOK.md) — First 30 providers + EN/ES/HE outreach scripts
-- [`docs/BACKLOG.md`](docs/BACKLOG.md) — Prioritized post-MVP roadmap
+
+- [`DECISIONS.md`](./DECISIONS.md) — Architecture Decision Records (Cloudflare Pages + D1)
+- [`CHANGELOG.md`](./CHANGELOG.md) — Phase-by-phase release log
+- [`docs/ERD.md`](./docs/ERD.md) — Entity-Relationship Diagram (17 D1 tables)
+- [`docs/ROUTES.md`](./docs/ROUTES.md) — Complete page & API route reference
+- [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md) — Cloudflare Pages + D1 deployment walkthrough
+- [`docs/LAUNCH_PLAYBOOK.md`](./docs/LAUNCH_PLAYBOOK.md) — Go-to-market & trilingual outreach scripts
+- [`docs/BACKLOG.md`](./docs/BACKLOG.md) — Prioritized post-MVP roadmap
+
+---
+
+## License
+
+This project is licensed under the [MIT License](./LICENSE).
