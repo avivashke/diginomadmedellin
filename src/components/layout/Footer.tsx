@@ -2,8 +2,10 @@ import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n";
+import { seoCopy } from "@/lib/seo";
 
 export function Footer({ locale, dict }: { locale: Locale; dict: Dictionary }) {
+  const copy = seoCopy(locale);
   return (
     <footer className="mt-20 border-t border-sand-300 bg-emerald-900 text-sand-100">
       <div className="container-page grid gap-10 py-14 md:grid-cols-4">
@@ -36,6 +38,11 @@ export function Footer({ locale, dict }: { locale: Locale; dict: Dictionary }) {
             <li>
               <Link href={`/${locale}/cities/medellin`} className="hover:text-white">
                 Medellín Directory
+              </Link>
+            </li>
+            <li>
+              <Link href={`/${locale}/faq`} className="hover:text-white">
+                {copy.labels.faq}
               </Link>
             </li>
             <li>

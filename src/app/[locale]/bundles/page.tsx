@@ -1,12 +1,31 @@
+import type { Metadata } from "next";
 import { CheckCircle2, ShieldCheck } from "lucide-react";
 import { getDictionary, type Locale } from "@/i18n";
 import { listBundles } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth/session";
 import { Badge, Card } from "@/components/ui/primitives";
 import { BundleBookButton } from "@/components/marketplace/BundleBookButton";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { formatUsd } from "@/lib/utils";
+import { breadcrumbJsonLd, pageMetadata, seoCopy, serviceCatalogJsonLd } from "@/lib/seo";
 
 export const runtime = "edge";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const safeLocale = locale as Locale;
+  const copy = seoCopy(safeLocale);
+  return pageMetadata({
+    locale: safeLocale,
+    path: "/bundles",
+    title: copy.bundlesTitle,
+    description: copy.bundlesDescription,
+  });
+}
 
 export default async function BundlesPage({
   params,
@@ -18,9 +37,38 @@ export default async function BundlesPage({
   const dict = getDictionary(safeLocale);
 
   const [bundles, user] = await Promise.all([listBundles(true), getCurrentUser()]);
+  const copy = seoCopy(safeLocale);
 
   return (
     <div className="container-page py-12">
+      <JsonLd
+        data={[
+          breadcrumbJsonLd(safeLocale, [
+            { name: copy.labels.home, path: "" },
+            { name: copy.labels.bundles, path: "/bundles" },
+          ]),
+          serviceCatalogJsonLd({
+            locale: safeLocale,
+            name: copy.bundlesTitle,
+            description: copy.bundlesDescription,
+            services: bundles.map((bundle) => ({
+              name:
+                safeLocale === "he"
+                  ? bundle.title_he
+                  : safeLocale === "es"
+                    ? bundle.title_es
+                    : bundle.title_en,
+              description:
+                safeLocale === "he"
+                  ? bundle.description_he
+                  : safeLocale === "es"
+                    ? bundle.description_es
+                    : bundle.description_en,
+              priceUsd: bundle.price_cents / 100,
+            })),
+          }),
+        ]}
+      />
       <div className="max-w-2xl">
         <Badge variant="terracotta">Fixed-Price Relocation Concierge</Badge>
         <h1 className="mt-3 font-display text-3xl font-bold text-ink-900 sm:text-4xl">

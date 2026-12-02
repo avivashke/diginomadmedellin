@@ -1,35 +1,61 @@
 import type { MetadataRoute } from "next";
-import { LOCALES } from "@/i18n/config";
-import { SEED_CATEGORIES, SEED_PROVIDERS } from "@/lib/db/seed-data";
-import { getAppBaseUrl } from "@/lib/notifications";
+import { LOCALES, DEFAULT_LOCALE, type Locale } from "@/i18n/config";
+import { SEED_CATEGORIES, SEED_CITIES, SEED_PROVIDERS } from "@/lib/db/seed-data";
+import { siteUrl } from "@/lib/seo";
 
+type Entry = MetadataRoute.Sitemap[number];
+
+/**
+ * Every public URL, in every locale, with x-default + hreflang alternates so
+ * Google, Bing and AI answer engines resolve the correct language version.
+ */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = getAppBaseUrl();
-  const entries: MetadataRoute.Sitemap = [];
+  const base = siteUrl();
+  const lastModified = new Date();
+  const entries: Entry[] = [];
+
+  const alternates = (path: string) => {
+    const languages: Record<string, string> = {};
+    for (const locale of LOCALES) languages[locale] = `${base}/${locale}${path}`;
+    languages["x-default"] = `${base}/${DEFAULT_LOCALE}${path}`;
+    return languages;
+  };
+
+  const push = (
+    path: string,
+    locale: Locale,
+    changeFrequency: Entry["changeFrequency"],
+    priority: number
+  ) => {
+    entries.push({
+      url: `${base}/${locale}${path}`,
+      lastModified,
+      changeFrequency,
+      priority,
+      alternates: { languages: alternates(path) },
+    });
+  };
 
   for (const locale of LOCALES) {
-    entries.push(
-      { url: `${base}/${locale}`, changeFrequency: "daily", priority: 1.0 },
-      { url: `${base}/${locale}/providers`, changeFrequency: "daily", priority: 0.9 },
-      { url: `${base}/${locale}/bundles`, changeFrequency: "weekly", priority: 0.8 },
-      { url: `${base}/${locale}/cities/medellin`, changeFrequency: "weekly", priority: 0.85 }
-    );
+    push("", locale, "daily", 1);
+    push("/providers", locale, "daily", 0.9);
+    push("/bundles", locale, "weekly", 0.85);
+    push("/faq", locale, "monthly", 0.8);
 
-    for (const cat of SEED_CATEGORIES) {
-      entries.push({
-        url: `${base}/${locale}/categories/${cat.slug}`,
-        changeFrequency: "weekly",
-        priority: 0.75,
-      });
+    for (const city of SEED_CITIES) {
+      push(`/cities/${city.slug}`, locale, "weekly", city.active ? 0.85 : 0.4);
     }
 
-    for (const prov of SEED_PROVIDERS.filter((p) => p.status === "approved")) {
-      entries.push({
-        url: `${base}/${locale}/providers/${prov.slug}`,
-        changeFrequency: "weekly",
-        priority: 0.7,
-      });
+    for (const category of SEED_CATEGORIES) {
+      push(`/categories/${category.slug}`, locale, "weekly", 0.75);
     }
+
+    for (const provider of SEED_PROVIDERS.filter((p) => p.status === "approved")) {
+      push(`/providers/${provider.slug}`, locale, "weekly", 0.7);
+    }
+
+    push("/legal/terms", locale, "yearly", 0.2);
+    push("/legal/privacy", locale, "yearly", 0.2);
   }
 
   return entries;

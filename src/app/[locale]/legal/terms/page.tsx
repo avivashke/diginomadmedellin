@@ -1,6 +1,24 @@
+import type { Metadata } from "next";
 import { Badge, Card } from "@/components/ui/primitives";
+import type { Locale } from "@/i18n/config";
+import { pageMetadata } from "@/lib/seo";
 
 export const runtime = "edge";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  return pageMetadata({
+    locale: locale as Locale,
+    path: "/legal/terms",
+    title: "Terms of Service",
+    description:
+      "ColomBase terms of service: marketplace role, provider verification and badges, escrow-style payments with the 12% platform fee, disputes and refunds.",
+  });
+}
 
 export default function TermsPage() {
   return (

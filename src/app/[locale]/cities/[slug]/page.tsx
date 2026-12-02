@@ -1,10 +1,33 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getDictionary, type Locale } from "@/i18n";
 import { listCities, listNeighborhoods, searchProviders } from "@/lib/db/queries";
 import { ProviderCard } from "@/components/marketplace/ProviderCard";
 import { Badge, Card } from "@/components/ui/primitives";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { breadcrumbJsonLd, itemListJsonLd, pageMetadata, seoCopy } from "@/lib/seo";
 
 export const runtime = "edge";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>;
+}): Promise<Metadata> {
+  const { locale, slug } = await params;
+  const safeLocale = locale as Locale;
+  const copy = seoCopy(safeLocale);
+  const city = (await listCities()).find((c) => c.slug === slug);
+  if (!city) return {};
+
+  return pageMetadata({
+    locale: safeLocale,
+    path: `/cities/${city.slug}`,
+    title: copy.cityTitle(city.name),
+    description: copy.cityDescription(city.name),
+  });
+}
 
 export default async function CityLandingPage({
   params,
@@ -14,6 +37,7 @@ export default async function CityLandingPage({
   const { locale, slug } = await params;
   const safeLocale = locale as Locale;
   const dict = getDictionary(safeLocale);
+  const copy = seoCopy(safeLocale);
 
   const [cities, neighborhoods, providers] = await Promise.all([
     listCities(),
@@ -21,17 +45,61 @@ export default async function CityLandingPage({
     searchProviders({ city: slug }),
   ]);
 
-  const city = cities.find((c) => c.slug === slug) ?? cities[0];
+  const city = cities.find((c) => c.slug === slug);
+  if (!city) notFound();
+
+  const languages = Array.from(new Set(providers.flatMap((p) => p.languages)));
 
   return (
     <div className="container-page py-10">
-      <Badge variant="emerald">{city.country} · City Directory</Badge>
+      <JsonLd
+        data={[
+          breadcrumbJsonLd(safeLocale, [
+            { name: copy.labels.home, path: "" },
+            { name: copy.labels.providers, path: "/providers" },
+            { name: city.name, path: `/cities/${city.slug}` },
+          ]),
+          itemListJsonLd(
+            copy.cityTitle(city.name),
+            providers.map((p) => ({
+              name: `${p.display_name} — ${p.category_name_en}`,
+              path: `/${safeLocale}/providers/${p.slug}`,
+            }))
+          ),
+        ]}
+      />
+
+      <nav aria-label="Breadcrumb" className="mb-3 text-xs text-ink-500">
+        <Link href={`/${safeLocale}`} className="hover:underline">
+          {copy.labels.home}
+        </Link>{" "}
+        / {city.name}
+      </nav>
+
+      <Badge variant="emerald">
+        {city.country} · {copy.labels.city}
+      </Badge>
       <h1 className="mt-3 font-display text-3xl font-bold text-ink-900 sm:text-4xl">
-        Verified Local Services in {city.name}
+        {copy.cityTitle(city.name)}
       </h1>
-      <p className="mt-2 max-w-2xl text-sm text-ink-500">
-        Browse vetted immigration lawyers, accountants, handymen, tutors, and relocation concierges across {city.name}&apos;s top expat neighborhoods.
-      </p>
+      <p className="mt-2 max-w-2xl text-sm text-ink-500">{copy.cityDescription(city.name)}</p>
+
+      <div className="mt-5 grid gap-4 rounded-2xl border border-sand-300/80 bg-sand-50 p-5 text-sm text-ink-700 sm:grid-cols-3">
+        <div>
+          <div className="text-xs uppercase tracking-wide text-ink-500">Verified providers</div>
+          <div className="font-display text-2xl font-bold text-emerald-900">{providers.length}</div>
+        </div>
+        <div>
+          <div className="text-xs uppercase tracking-wide text-ink-500">Neighborhoods covered</div>
+          <div className="font-display text-2xl font-bold text-emerald-900">{neighborhoods.length}</div>
+        </div>
+        <div>
+          <div className="text-xs uppercase tracking-wide text-ink-500">Languages available</div>
+          <div className="font-display text-2xl font-bold text-emerald-900">
+            {languages.map((l) => l.toUpperCase()).join(" · ") || "EN · ES"}
+          </div>
+        </div>
+      </div>
 
       {neighborhoods.length > 0 && (
         <div className="mt-6 flex flex-wrap gap-2">

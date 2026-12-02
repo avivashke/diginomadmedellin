@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -14,8 +15,26 @@ import { listBundles, listCategories, searchProviders } from "@/lib/db/queries";
 import { ProviderCard } from "@/components/marketplace/ProviderCard";
 import { Badge, Card } from "@/components/ui/primitives";
 import { formatUsd } from "@/lib/utils";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { faqJsonLd, pageMetadata, seoCopy } from "@/lib/seo";
 
 export const runtime = "edge";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const copy = seoCopy(locale as Locale);
+  return pageMetadata({
+    locale: locale as Locale,
+    path: "",
+    title: copy.homeTitle,
+    description: copy.homeDescription,
+    absoluteTitle: true,
+  });
+}
 
 export default async function HomePage({
   params,
@@ -33,9 +52,17 @@ export default async function HomePage({
   ]);
 
   const featuredProviders = providers.slice(0, 6);
+  const copy = seoCopy(safeLocale);
+  const homeFaqs = [
+    { q: dict.home.faq1Q, a: dict.home.faq1A },
+    { q: dict.home.faq2Q, a: dict.home.faq2A },
+    { q: dict.home.faq3Q, a: dict.home.faq3A },
+    { q: dict.home.faq4Q, a: dict.home.faq4A },
+  ];
 
   return (
     <div>
+      <JsonLd data={faqJsonLd(homeFaqs, safeLocale)} />
       {/* Hero */}
       <section className="relative overflow-hidden border-b border-sand-300/70 bg-gradient-to-br from-emerald-900 via-emerald-800 to-emerald-900 text-sand-50">
         <div className="absolute inset-0 opacity-10 [background-image:radial-gradient(#FAF7F2_1px,transparent_1px)] [background-size:24px_24px]" />
@@ -92,6 +119,36 @@ export default async function HomePage({
               <span>{dict.hero.statLanguages}</span>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Answer-first summary (AEO/GEO) */}
+      <section className="border-b border-sand-300/70 bg-white">
+        <div className="container-page grid gap-8 py-12 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <h2 className="font-display text-xl font-bold text-ink-900 sm:text-2xl">
+              {copy.labels.organization} — {copy.providersTitle}
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-ink-700 sm:text-base">{copy.homeAnswer}</p>
+          </div>
+          <dl className="grid grid-cols-2 gap-4 rounded-2xl border border-sand-300/80 bg-sand-50 p-5 text-sm">
+            <div>
+              <dt className="text-xs uppercase tracking-wide text-ink-500">Providers</dt>
+              <dd className="mt-1 font-display text-2xl font-bold text-emerald-900">{providers.length}</dd>
+            </div>
+            <div>
+              <dt className="text-xs uppercase tracking-wide text-ink-500">Categories</dt>
+              <dd className="mt-1 font-display text-2xl font-bold text-emerald-900">{categories.length}</dd>
+            </div>
+            <div>
+              <dt className="text-xs uppercase tracking-wide text-ink-500">Platform fee</dt>
+              <dd className="mt-1 font-display text-2xl font-bold text-emerald-900">12%</dd>
+            </div>
+            <div>
+              <dt className="text-xs uppercase tracking-wide text-ink-500">Payout release</dt>
+              <dd className="mt-1 font-display text-2xl font-bold text-emerald-900">14 days</dd>
+            </div>
+          </dl>
         </div>
       </section>
 
@@ -265,16 +322,19 @@ export default async function HomePage({
 
       {/* FAQ */}
       <section className="container-page pb-8">
-        <h2 className="font-display text-2xl font-bold text-ink-900 sm:text-3xl">
-          {dict.home.faqTitle}
-        </h2>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 className="font-display text-2xl font-bold text-ink-900 sm:text-3xl">
+            {dict.home.faqTitle}
+          </h2>
+          <Link
+            href={`/${safeLocale}/faq`}
+            className="text-sm font-semibold text-terracotta-600 hover:text-terracotta-700"
+          >
+            {copy.labels.faq} →
+          </Link>
+        </div>
         <div className="mt-6 grid gap-4 md:grid-cols-2">
-          {[
-            { q: dict.home.faq1Q, a: dict.home.faq1A },
-            { q: dict.home.faq2Q, a: dict.home.faq2A },
-            { q: dict.home.faq3Q, a: dict.home.faq3A },
-            { q: dict.home.faq4Q, a: dict.home.faq4A },
-          ].map((faq) => (
+          {homeFaqs.map((faq) => (
             <Card key={faq.q} className="p-5">
               <h3 className="font-semibold text-ink-900">{faq.q}</h3>
               <p className="mt-2 text-sm leading-relaxed text-ink-700">{faq.a}</p>

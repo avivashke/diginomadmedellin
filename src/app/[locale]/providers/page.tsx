@@ -1,10 +1,37 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getDictionary, type Locale } from "@/i18n";
 import { listCategories, listNeighborhoods, searchProviders } from "@/lib/db/queries";
 import { ProviderCard } from "@/components/marketplace/ProviderCard";
 import { Card } from "@/components/ui/primitives";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { breadcrumbJsonLd, itemListJsonLd, pageMetadata, seoCopy } from "@/lib/seo";
 
 export const runtime = "edge";
+
+const FILTER_KEYS = ["q", "category", "neighborhood", "language", "maxPrice", "minRating", "sort"];
+
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const sp = await searchParams;
+  const safeLocale = locale as Locale;
+  const copy = seoCopy(safeLocale);
+  const filtered = FILTER_KEYS.some((key) => typeof sp[key] === "string" && sp[key]);
+
+  return pageMetadata({
+    locale: safeLocale,
+    path: "/providers",
+    title: copy.providersTitle,
+    description: copy.providersDescription,
+    noindex: filtered,
+  });
+}
 
 export default async function ProvidersSearchPage({
   params,
@@ -43,8 +70,25 @@ export default async function ProvidersSearchPage({
     }),
   ]);
 
+  const copy = seoCopy(safeLocale);
+
   return (
     <div className="container-page py-10">
+      <JsonLd
+        data={[
+          breadcrumbJsonLd(safeLocale, [
+            { name: copy.labels.home, path: "" },
+            { name: copy.labels.providers, path: "/providers" },
+          ]),
+          itemListJsonLd(
+            copy.providersTitle,
+            providers.slice(0, 25).map((p) => ({
+              name: `${p.display_name} — ${p.category_name_en} in ${p.city_name}`,
+              path: `/${safeLocale}/providers/${p.slug}`,
+            }))
+          ),
+        ]}
+      />
       <div className="mb-8">
         <h1 className="font-display text-3xl font-bold text-ink-900">{dict.search.title}</h1>
         <p className="mt-1.5 text-sm text-ink-500">{dict.search.subtitle}</p>

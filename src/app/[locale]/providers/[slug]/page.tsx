@@ -1,14 +1,59 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { BadgeCheck, Calendar, Clock, MapPin, Star } from "lucide-react";
+import type { Locale } from "@/i18n/config";
 import { getCommissionRateBps, getProviderBySlug } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isMockPaymentsMode } from "@/lib/payments";
 import { Avatar, Badge, Card } from "@/components/ui/primitives";
 import { BookingPanel } from "@/components/marketplace/BookingPanel";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { formatDate, formatUsd } from "@/lib/utils";
+import {
+  breadcrumbJsonLd,
+  localBusinessJsonLd,
+  pageMetadata,
+  seoCopy,
+} from "@/lib/seo";
 
 export const runtime = "edge";
+
+function localizedCategory(locale: Locale, provider: { category_name_en: string; category_name_es: string; category_name_he: string }) {
+  return locale === "he"
+    ? provider.category_name_he
+    : locale === "es"
+      ? provider.category_name_es
+      : provider.category_name_en;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>;
+}): Promise<Metadata> {
+  const { locale, slug } = await params;
+  const safeLocale = locale as Locale;
+  const data = await getProviderBySlug(slug);
+  if (!data) return {};
+
+  const { provider } = data;
+  const copy = seoCopy(safeLocale);
+  const categoryName = localizedCategory(safeLocale, provider);
+
+  return pageMetadata({
+    locale: safeLocale,
+    path: `/providers/${provider.slug}`,
+    title: copy.providerTitle(provider.display_name, categoryName, provider.city_name),
+    description: copy.providerDescription(
+      provider.display_name,
+      categoryName,
+      provider.city_name,
+      formatUsd(provider.starting_price_cents)
+    ),
+    ogType: "profile",
+  });
+}
 
 export default async function ProviderProfilePage({
   params,
@@ -27,45 +72,38 @@ export default async function ProviderProfilePage({
   }
 
   const { provider, services, reviews } = data;
+  const safeLocale = locale as Locale;
+  const copy = seoCopy(safeLocale);
+  const categoryName = localizedCategory(safeLocale, provider);
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "LocalBusiness",
-    name: provider.display_name,
-    description: provider.bio,
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: provider.city_name,
-      addressRegion: "Antioquia",
-      addressCountry: "CO",
-    },
-    aggregateRating:
-      provider.review_count > 0
-        ? {
-            "@type": "AggregateRating",
-            ratingValue: provider.rating_avg,
-            reviewCount: provider.review_count,
-          }
-        : undefined,
-  };
+  const structuredData = [
+    localBusinessJsonLd({ locale: safeLocale, provider, services, reviews, categoryName }),
+    breadcrumbJsonLd(safeLocale, [
+      { name: copy.labels.home, path: "" },
+      { name: copy.labels.providers, path: "/providers" },
+      { name: categoryName, path: `/categories/${provider.category_slug}` },
+      { name: provider.display_name, path: `/providers/${provider.slug}` },
+    ]),
+  ];
 
   return (
     <div className="container-page py-10">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={structuredData} />
 
-      <div className="mb-6 text-xs text-ink-500">
+      <nav aria-label="Breadcrumb" className="mb-6 text-xs text-ink-500">
+        <Link href={`/${locale}`} className="hover:underline">
+          {copy.labels.home}
+        </Link>{" "}
+        /{" "}
         <Link href={`/${locale}/providers`} className="hover:underline">
-          Providers
+          {copy.labels.providers}
         </Link>{" "}
         /{" "}
         <Link href={`/${locale}/categories/${provider.category_slug}`} className="hover:underline">
-          {provider.category_name_en}
+          {categoryName}
         </Link>{" "}
         / <span className="text-ink-900">{provider.display_name}</span>
-      </div>
+      </nav>
 
       <div className="grid gap-8 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">

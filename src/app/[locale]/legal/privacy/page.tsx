@@ -1,6 +1,24 @@
+import type { Metadata } from "next";
 import { Badge, Card } from "@/components/ui/primitives";
+import type { Locale } from "@/i18n/config";
+import { pageMetadata } from "@/lib/seo";
 
 export const runtime = "edge";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  return pageMetadata({
+    locale: locale as Locale,
+    path: "/legal/privacy",
+    title: "Privacy Policy",
+    description:
+      "How ColomBase handles personal data under Colombia's Ley 1581 (Habeas Data) and GDPR principles: what we store, data export and deletion, and platform security.",
+  });
+}
 
 export default function PrivacyPage() {
   return (

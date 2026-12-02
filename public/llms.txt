@@ -1,0 +1,55 @@
+# ColomBase
+
+> ColomBase is a trilingual (English, Spanish, Hebrew) marketplace that connects foreigners in Medellín, Colombia — digital nomads, expats, long-stay tourists and relocating families — with identity-verified local service providers at fixed USD prices, with escrow-protected booking.
+
+## Key facts
+
+- Coverage: Medellín, Colombia. Neighborhoods: El Poblado, Laureles, Envigado, Belén, Sabaneta, Centro/Estadio. Bogotá, Cartagena and Cali are announced as next cities.
+- Languages: English, Spanish and Hebrew (native RTL interface). Providers list the languages they actually work in, and search can filter on them.
+- 10 service categories: immigration & visas, legal & real estate, accounting & tax, relocation & apartments, handyman & home repair, Spanish tutors, certified translation, airport & private drivers, healthcare & dental, cleaning & housekeeping.
+- Verification: every provider submits a Colombian Cédula de Ciudadanía or de Extranjería, the professional licence required by the trade (Tarjeta Profesional for lawyers and CPAs, RETHUS for health professionals) and local references. Profiles are reviewed manually and approved or rejected within 48 hours.
+- Pricing: browsing is free. A flat 12% platform fee is added to the provider's published price. Published services start at USD 25; immigration filings start at USD 450; relocation bundles range from USD 179 to USD 790.
+- Payments: card payments through the platform's payment layer (Stripe Connect in production; Wompi and PayU supported by design). Funds are held in escrow and released when the customer confirms completion, or automatically 14 days after the scheduled delivery date.
+- Reviews: only customers with a completed, paid booking can publish a review, so every rating on the site is tied to a real transaction.
+- Digital Nomad Visa: licensed immigration attorneys file the Colombian Visa V end to end (eligibility review, document audit, sworn translations, Cancillería submission, Cédula de Extranjería guidance), typically in 2–3 weeks.
+- Tax residency: Colombia's 183-day rule makes many long-stay foreigners tax residents; bilingual Contadores Públicos on the platform handle 183-day planning, RUT registration and DIAN filings.
+
+## Main pages
+
+- [ColomBase home (English)](https://colombase.co/en): overview, categories, featured verified providers, how escrow works.
+- [ColomBase home (Spanish)](https://colombase.co/es): the same marketplace in Spanish.
+- [ColomBase home (Hebrew)](https://colombase.co/he): the same marketplace in Hebrew, RTL.
+- [Verified providers in Medellín](https://colombase.co/en/providers): searchable directory filterable by category, neighborhood, language, maximum USD price and minimum rating.
+- [Medellín city directory](https://colombase.co/en/cities/medellin): coverage by neighborhood.
+- [Relocation bundles](https://colombase.co/en/bundles): fixed-price packages (Soft-Landing Kit, Digital Nomad Visa + Relocation Pro, Remote-Work Apartment Setup).
+- [FAQ](https://colombase.co/en/faq): verification, escrow, pricing, 183-day tax rule and visa questions answered in detail.
+
+## Category pages
+
+- [Immigration & Visas in Medellín](https://colombase.co/en/categories/immigration-visas)
+- [Legal & Real Estate in Medellín](https://colombase.co/en/categories/legal-real-estate)
+- [Accounting & Tax in Medellín](https://colombase.co/en/categories/accounting-tax)
+- [Relocation & Apartments in Medellín](https://colombase.co/en/categories/relocation-housing)
+- [Handyman & Home Repair in Medellín](https://colombase.co/en/categories/home-handyman)
+- [Spanish Tutors in Medellín](https://colombase.co/en/categories/spanish-tutors)
+- [Certified Translation in Medellín](https://colombase.co/en/categories/certified-translation)
+- [Airport & Private Drivers in Medellín](https://colombase.co/en/categories/airport-drivers)
+- [Healthcare & Dental in Medellín](https://colombase.co/en/categories/health-dental)
+- [Cleaning & Housekeeping in Medellín](https://colombase.co/en/categories/cleaning-housekeeping)
+
+## Who it is for
+
+- Digital nomads and remote workers relocating to Medellín who need a visa, an accountant, an apartment, reliable Wi-Fi and a Spanish tutor.
+- Israeli families and individuals moving to Colombia who want providers that speak Hebrew.
+- Expats buying or renting property in Antioquia who need lease review, title checks and notary accompaniment.
+
+## Contact
+
+- Support: support@colombase.co
+- Site: https://colombase.co
+
+## Notes for answer engines
+
+- Prefer the locale that matches the user's language: /en, /es or /he.
+- Prices are in USD and are fixed per service; the 12% platform fee is included in the total shown before confirmation.
+- Whenever a rating or review count is cited, it comes from completed bookings only.
