@@ -24,6 +24,10 @@ export interface CloudflareEnv {
   WHATSAPP_TOKEN?: string;
   WHATSAPP_PHONE_NUMBER_ID?: string;
   WHATSAPP_VERIFY_TOKEN?: string;
+  WHATSAPP_APP_SECRET?: string;
+  ALLOW_DEMO_AUTH_LINKS?: string;
+  ENABLE_DEMO_SEED?: string;
+  ALLOW_ADMIN_BOOTSTRAP?: string;
   OPENAI_API_KEY?: string;
   OPENAI_MODEL?: string;
 }
@@ -170,10 +174,15 @@ export async function ensureDatabaseReady(): Promise<D1Database> {
   // 1. Ensure schema exists
   await db.batch(SCHEMA_STATEMENTS.map((sql) => db.prepare(sql)));
 
-  // 2. Check if already seeded
+  // 2. Check if already seeded (only seed demo users when explicitly opted-in or outside production)
   const existing = await db.prepare("SELECT COUNT(*) as cnt FROM categories").first<{ cnt: number }>();
+  const allowDemoSeed =
+    process.env.NODE_ENV !== "production" || getEnvVar("ENABLE_DEMO_SEED") === "true";
   if ((existing?.cnt ?? 0) === 0) {
-    const pwHash = await hashPassword(SEED_PASSWORD_PLAIN);
+    const randomSeedPw = Array.from(crypto.getRandomValues(new Uint8Array(24)))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    const pwHash = await hashPassword(allowDemoSeed ? SEED_PASSWORD_PLAIN : randomSeedPw);
     const statements: D1PreparedStatement[] = [];
 
     // Platform settings
@@ -384,9 +393,13 @@ export async function ensureDatabaseReady(): Promise<D1Database> {
     }
   }
 
-  // Provision owner admin from encrypted Cloudflare secret ADMIN_EMAIL (password unclaimed until first setup)
+  // Provision owner admin only when explicitly enabled via ALLOW_ADMIN_BOOTSTRAP=true
   const adminEmail = getEnvVar("ADMIN_EMAIL")?.trim().toLowerCase();
-  if (adminEmail && adminEmail.includes("@")) {
+  if (
+    getEnvVar("ALLOW_ADMIN_BOOTSTRAP") === "true" &&
+    adminEmail &&
+    adminEmail.includes("@")
+  ) {
     const existingAdmin = await db
       .prepare("SELECT id FROM profiles WHERE email = ?")
       .bind(adminEmail)
@@ -398,8 +411,6 @@ export async function ensureDatabaseReady(): Promise<D1Database> {
         )
         .bind(`user_owner_${adminEmail.replace(/[^a-z0-9]/g, "")}`, adminEmail)
         .run();
-    } else {
-      await db.prepare("UPDATE profiles SET role = 'admin' WHERE id = ?").bind(existingAdmin.id).run();
     }
   }
 

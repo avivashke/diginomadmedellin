@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { ensureDatabaseReady } from "@/lib/db/client";
+import { ensureDatabaseReady, getEnvVar } from "@/lib/db/client";
 import type { ProfileRow } from "@/lib/db/types";
 import { hashPassword, randomToken, sha256Hex } from "@/lib/auth/crypto";
 import { createSessionCookie } from "@/lib/auth/session";
 import { checkRateLimit } from "@/lib/security/rate-limit";
+import { isSameOriginRequest } from "@/lib/security/csrf";
 import { getAppBaseUrl, sendNotificationEmail } from "@/lib/notifications";
 import { logAudit } from "@/lib/db/queries";
 import { generateId } from "@/lib/utils";
@@ -18,9 +19,14 @@ const signupSchema = z.object({
   password: z.string().min(8).max(128),
   preferredLanguage: z.enum(["en", "es", "he"]).default("en"),
   role: z.enum(["customer", "provider"]).default("customer"),
+  consentAccepted: z.boolean().optional(),
+  marketingOptIn: z.boolean().optional().default(false),
 });
 
 export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: "Cross-origin request refused." }, { status: 403 });
+  }
   const ip = request.headers.get("cf-connecting-ip") ?? "local";
   const rl = checkRateLimit(`signup:${ip}`, 10, 60_000);
   if (!rl.allowed) {
@@ -83,18 +89,24 @@ export async function POST(request: Request) {
       await createSessionCookie(profile);
     }
 
-    await logAudit(userId, "auth.signup", "profile", userId, { role: parsed.data.role });
+    await logAudit(userId, "auth.signup", "profile", userId, {
+      role: parsed.data.role,
+      marketingOptIn: Boolean(parsed.data.marketingOptIn),
+    });
 
     const redirectTo =
       parsed.data.role === "provider"
         ? `/${parsed.data.preferredLanguage}/provider/onboarding`
         : `/${parsed.data.preferredLanguage}/dashboard`;
 
+    const allowDemoVerify =
+      getEnvVar("ALLOW_DEMO_AUTH_LINKS") === "true" && mail.mode === "demo";
+
     return NextResponse.json({
       ok: true,
       redirectTo,
       emailMode: mail.mode,
-      demoVerifyUrl: mail.mode === "demo" ? verifyUrl : undefined,
+      demoVerifyUrl: allowDemoVerify ? verifyUrl : undefined,
     });
   } catch (err) {
     return NextResponse.json(

@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { ensureDatabaseReady } from "@/lib/db/client";
+import { ensureDatabaseReady, getEnvVar } from "@/lib/db/client";
 import type { ProfileRow } from "@/lib/db/types";
 import { randomToken, sha256Hex } from "@/lib/auth/crypto";
 import { getAppBaseUrl, sendNotificationEmail } from "@/lib/notifications";
+import { isSameOriginRequest } from "@/lib/security/csrf";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { generateId } from "@/lib/utils";
 
@@ -16,6 +17,9 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: "Cross-origin request refused." }, { status: 403 });
+  }
   const ip = request.headers.get("cf-connecting-ip") ?? "local";
   if (!checkRateLimit(`token:${ip}`, 10, 60_000).allowed) {
     return NextResponse.json({ error: "Too many requests. Please wait." }, { status: 429 });
@@ -34,12 +38,13 @@ export async function POST(request: Request) {
     .bind(email)
     .first<ProfileRow>();
 
+  const genericResponse = {
+    ok: true,
+    message: "If an account exists for that email, check your inbox for a secure link.",
+  };
+
   if (!profile) {
-    // Avoid user enumeration in production
-    return NextResponse.json({
-      ok: true,
-      message: "If an account exists for that email, a link has been prepared.",
-    });
+    return NextResponse.json(genericResponse);
   }
 
   const rawToken = randomToken(24);
@@ -66,13 +71,13 @@ export async function POST(request: Request) {
     html: `<p>Click here to continue: <a href="${link}">${link}</a> (expires in 30 minutes).</p>`,
   });
 
+  const allowDemoLinks =
+    getEnvVar("ALLOW_DEMO_AUTH_LINKS") === "true" &&
+    profile.role !== "admin" &&
+    mail.mode === "demo";
+
   return NextResponse.json({
-    ok: true,
-    emailMode: mail.mode,
-    demoLink: mail.mode === "demo" ? link : undefined,
-    message:
-      mail.mode === "demo"
-        ? "Demo mode: click the link below (configure RESEND_API_KEY for live email delivery)."
-        : "Check your email inbox for your secure link.",
+    ...genericResponse,
+    demoLink: allowDemoLinks ? link : undefined,
   });
 }

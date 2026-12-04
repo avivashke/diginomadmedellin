@@ -2,11 +2,19 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ensureDatabaseReady } from "@/lib/db/client";
 import { getCurrentUser } from "@/lib/auth/session";
-import { validateDocumentUpload } from "@/lib/security/rate-limit";
+import { enforceApiRateLimit, isSameOriginRequest } from "@/lib/security/csrf";
+import { MAX_UPLOAD_BYTES, validateDocumentUpload } from "@/lib/security/rate-limit";
 import { generateId, slugify } from "@/lib/utils";
 import { logAudit } from "@/lib/db/queries";
 
 export const runtime = "edge";
+
+function decodedBase64Bytes(dataUrlOrBase64: string): number {
+  const raw = dataUrlOrBase64.includes(",") ? dataUrlOrBase64.split(",")[1] ?? "" : dataUrlOrBase64;
+  const clean = raw.replace(/\s+/g, "");
+  const padding = clean.endsWith("==") ? 2 : clean.endsWith("=") ? 1 : 0;
+  return Math.max(0, Math.floor((clean.length * 3) / 4) - padding);
+}
 
 const onboardingSchema = z.object({
   displayName: z.string().min(2).max(100),
@@ -34,6 +42,12 @@ const onboardingSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: "Cross-origin request refused." }, { status: 403 });
+  }
+  if (!enforceApiRateLimit(request, "onboarding", 15, 60_000)) {
+    return NextResponse.json({ error: "Too many requests." }, { status: 429 });
+  }
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (user.role !== "provider" && user.role !== "admin") {
@@ -50,7 +64,15 @@ export async function POST(request: Request) {
   }
 
   if (parsed.data.document) {
-    const check = validateDocumentUpload(parsed.data.document);
+    const actualBytes = decodedBase64Bytes(parsed.data.document.dataBase64);
+    if (actualBytes <= 0 || actualBytes > MAX_UPLOAD_BYTES) {
+      return NextResponse.json({ error: "Document payload exceeds the 5 MB limit." }, { status: 413 });
+    }
+    const check = validateDocumentUpload({
+      fileName: parsed.data.document.fileName,
+      mimeType: parsed.data.document.mimeType,
+      sizeBytes: actualBytes,
+    });
     if (!check.ok) {
       return NextResponse.json({ error: check.error }, { status: 400 });
     }

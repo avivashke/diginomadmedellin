@@ -4,6 +4,7 @@ import { ensureDatabaseReady } from "@/lib/db/client";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getBookingDetail, getCommissionRateBps, logAudit } from "@/lib/db/queries";
 import { calculateCommission, getPaymentProvider } from "@/lib/payments";
+import { isSameOriginRequest } from "@/lib/security/csrf";
 import { generateId } from "@/lib/utils";
 
 export const runtime = "edge";
@@ -16,6 +17,9 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: "Cross-origin request refused." }, { status: 403 });
+  }
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -63,6 +67,9 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: "Cross-origin request refused." }, { status: 403 });
+  }
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -236,13 +243,33 @@ export async function PATCH(
   }
 
   if (parsed.data.action === "cancel") {
-    if (booking.escrow_status === "held" && !isAdmin) {
-      return NextResponse.json({ error: "Escrow is held; open a dispute for admin refund." }, { status: 400 });
+    if (!isCustomer && !isAdmin) {
+      return NextResponse.json({ error: "Only the customer or admin may cancel a booking." }, { status: 403 });
+    }
+    if (booking.escrow_status === "held") {
+      const payment = await db
+        .prepare("SELECT * FROM payments WHERE booking_id = ? ORDER BY created_at DESC LIMIT 1")
+        .bind(booking.id)
+        .first<{ id: string; external_id: string }>();
+      if (payment) {
+        await paymentProvider.refundEscrow({ externalPaymentId: payment.external_id });
+        await db
+          .prepare("UPDATE payments SET status = 'refunded', updated_at = datetime('now') WHERE id = ?")
+          .bind(payment.id)
+          .run();
+      }
+      await db
+        .prepare("UPDATE bookings SET status = 'cancelled', escrow_status = 'refunded', updated_at = datetime('now') WHERE id = ?")
+        .bind(booking.id)
+        .run();
+      await logAudit(user.id, "booking.cancelled_refunded", "booking", booking.id);
+      return NextResponse.json({ ok: true, refunded: true });
     }
     await db
       .prepare("UPDATE bookings SET status = 'cancelled', updated_at = datetime('now') WHERE id = ?")
       .bind(booking.id)
       .run();
+    await logAudit(user.id, "booking.cancelled", "booking", booking.id);
     return NextResponse.json({ ok: true });
   }
 

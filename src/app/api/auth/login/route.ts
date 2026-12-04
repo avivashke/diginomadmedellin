@@ -5,6 +5,7 @@ import type { ProfileRow } from "@/lib/db/types";
 import { verifyPassword } from "@/lib/auth/crypto";
 import { createSessionCookie, roleHomePath } from "@/lib/auth/session";
 import { checkRateLimit } from "@/lib/security/rate-limit";
+import { isSameOriginRequest } from "@/lib/security/csrf";
 import { logAudit } from "@/lib/db/queries";
 
 export const runtime = "edge";
@@ -16,6 +17,9 @@ const loginSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: "Cross-origin request refused." }, { status: 403 });
+  }
   const ip = request.headers.get("cf-connecting-ip") ?? "local";
   const rl = checkRateLimit(`login:${ip}`, 20, 60_000);
   if (!rl.allowed) {
@@ -63,9 +67,9 @@ export async function POST(request: Request) {
       role: profile.role,
       redirectTo: roleHomePath(profile.role, parsed.data.locale),
     });
-  } catch (err) {
+  } catch {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Login failed" },
+      { error: "Login failed" },
       { status: 500 }
     );
   }

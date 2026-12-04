@@ -4,6 +4,7 @@ import { ensureDatabaseReady } from "@/lib/db/client";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getCommissionRateBps, logAudit } from "@/lib/db/queries";
 import { calculateCommission, getPaymentProvider } from "@/lib/payments";
+import { enforceApiRateLimit, isSameOriginRequest } from "@/lib/security/csrf";
 import { generateId } from "@/lib/utils";
 
 export const runtime = "edge";
@@ -18,6 +19,12 @@ const createBookingSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: "Cross-origin request refused." }, { status: 403 });
+  }
+  if (!enforceApiRateLimit(request, "bookings", 20, 60_000)) {
+    return NextResponse.json({ error: "Too many booking requests. Please wait." }, { status: 429 });
+  }
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Please log in to book a service." }, { status: 401 });
 

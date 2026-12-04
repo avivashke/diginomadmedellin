@@ -69,16 +69,30 @@ export function Footer({ locale, dict }: { locale: Locale; dict: Dictionary }) {
               </Link>
             </li>
             <li>
-              <Link href="/api/health" className="hover:text-white">
-                System Health (D1)
+              <Link href={`/${locale}/legal/accessibility`} className="hover:text-white">
+                {locale === "he" ? 'הצהרת נגישות (ת"י 5568)' : "Accessibility Statement"}
               </Link>
+            </li>
+            <li>
+              <Link href={`/${locale}/legal/cancel`} className="font-semibold text-terracotta-100 hover:text-white">
+                {locale === "he" ? "ביטול עסקה (סעיף 14ט)" : "Cancel Transaction"}
+              </Link>
+            </li>
+            <li>
+              <a href="mailto:avivashke95@gmail.com" className="hover:text-white">
+                avivashke95@gmail.com
+              </a>
             </li>
           </ul>
         </div>
       </div>
 
-      <div className="border-t border-emerald-800 py-5 text-center text-xs text-sand-300/70">
-        © {new Date().getFullYear()} ColomBase. {dict.footer.rights}
+      <div className="border-t border-emerald-800 py-5 text-center text-xs text-sand-200">
+        © {new Date().getFullYear()} ColomBase · אביב אשכנזי (Aviv Ashkenazi). {dict.footer.rights}
+        {" · "}
+        {locale === "he"
+          ? 'המחירים באתר מוצגים ב-USD (שווה ערך משוער בש"ח יוצג טרם תשלום וכולל מע"מ ככל שחל).'
+          : "USD prices shown; ILS equivalent and applicable taxes disclosed before payment."}
       </div>
     </footer>
   );

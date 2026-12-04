@@ -65,7 +65,7 @@ export function Navbar({ locale, dict, user }: NavbarProps) {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-6 text-sm font-medium text-ink-700 md:flex">
+        <nav aria-label="Primary" className="hidden items-center gap-6 text-sm font-medium text-ink-700 md:flex">
           <Link href={`/${locale}/providers`} className="hover:text-terracotta-600 transition-colors">
             {dict.nav.providers}
           </Link>
@@ -74,6 +74,9 @@ export function Navbar({ locale, dict, user }: NavbarProps) {
           </Link>
           <Link href={`/${locale}/cities/medellin`} className="hover:text-terracotta-600 transition-colors">
             Medellín
+          </Link>
+          <Link href={`/${locale}/legal/cancel`} className="hover:text-terracotta-600 transition-colors">
+            {locale === "he" ? "ביטול עסקה" : "Cancel Transaction"}
           </Link>
           {!user && (
             <Link href={`/${locale}/auth/signup?role=provider`} className="hover:text-terracotta-600 transition-colors">
@@ -146,7 +149,8 @@ export function Navbar({ locale, dict, user }: NavbarProps) {
           type="button"
           className="rounded-xl p-2 text-ink-700 md:hidden"
           onClick={() => setOpen((v) => !v)}
-          aria-label="Toggle menu"
+          aria-expanded={open}
+          aria-label={locale === "he" ? "פתח/סגור תפריט ניווט" : "Toggle navigation menu"}
         >
           {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
@@ -163,6 +167,9 @@ export function Navbar({ locale, dict, user }: NavbarProps) {
             </Link>
             <Link href={`/${locale}/cities/medellin`} onClick={() => setOpen(false)}>
               Medellín Guide
+            </Link>
+            <Link href={`/${locale}/legal/cancel`} onClick={() => setOpen(false)}>
+              {locale === "he" ? "ביטול עסקה" : "Cancel Transaction"}
             </Link>
             <div className="flex gap-2 pt-2">
               {LOCALES.map((loc) => (

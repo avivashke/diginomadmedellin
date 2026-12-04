@@ -6,12 +6,17 @@ import { signSessionToken, verifySessionToken, type SessionPayload } from "./cry
 
 export const SESSION_COOKIE_NAME = "nomadhub_session";
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const EPHEMERAL_DEV_SECRET = Array.from(crypto.getRandomValues(new Uint8Array(32)))
+  .map((b) => b.toString(16).padStart(2, "0"))
+  .join("");
 
 function getSessionSecret(): string {
-  return (
-    getEnvVar("SESSION_SECRET") ??
-    "nomadhub-colombia-dev-session-secret-change-in-cloudflare-pages"
-  );
+  const configured = getEnvVar("SESSION_SECRET");
+  if (configured && configured.length >= 16) return configured;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("SESSION_SECRET environment variable must be configured in production.");
+  }
+  return EPHEMERAL_DEV_SECRET;
 }
 
 export async function createSessionCookie(profile: ProfileRow): Promise<void> {

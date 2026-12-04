@@ -6,6 +6,8 @@ import { DEFAULT_LOCALE, LOCALES, getDictionary, isRtl, isValidLocale, type Loca
 import { getCurrentUser } from "@/lib/auth/session";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { AccessibilityWidget } from "@/components/compliance/AccessibilityWidget";
+import { CookieConsentBanner } from "@/components/compliance/CookieConsentBanner";
 import { RegisterSW } from "@/components/pwa/RegisterSW";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { OG_LOCALES, organizationJsonLd, seoCopy, websiteJsonLd } from "@/lib/seo";
@@ -84,13 +86,18 @@ export default async function LocaleLayout({
       className={`${jakarta.variable} ${fraunces.variable} ${heebo.variable}`}
     >
       <body className={rtl ? "font-[var(--font-hebrew)]" : "font-sans"}>
+        <a href="#main-content" className="skip-link">
+          {safeLocale === "he" ? "דלג לתוכן הראשי" : safeLocale === "es" ? "Saltar al contenido principal" : "Skip to main content"}
+        </a>
         <JsonLd data={[organizationJsonLd(), websiteJsonLd(safeLocale)]} />
         <RegisterSW />
         <div className="flex min-h-screen flex-col">
           <Navbar locale={safeLocale} dict={dict} user={user} />
-          <main className="flex-1">{children}</main>
+          <main id="main-content" tabIndex={-1} className="flex-1">{children}</main>
           <Footer locale={safeLocale} dict={dict} />
         </div>
+        <AccessibilityWidget locale={safeLocale} />
+        <CookieConsentBanner locale={safeLocale} />
       </body>
     </html>
   );

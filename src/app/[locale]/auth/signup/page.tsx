@@ -19,6 +19,8 @@ export default function SignupPage() {
   const [password, setPassword] = useState("");
   const [preferredLanguage, setPreferredLanguage] = useState<Locale>(locale);
   const [role, setRole] = useState<"customer" | "provider">(initialRole);
+  const [consentAccepted, setConsentAccepted] = useState(false);
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [demoVerifyUrl, setDemoVerifyUrl] = useState<string | null>(null);
@@ -26,13 +28,29 @@ export default function SignupPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!consentAccepted) {
+      setError(
+        locale === "he"
+          ? "יש לאשר את מדיניות הפרטיות ותנאי השימוש לפני יצירת חשבון."
+          : "Please accept the Privacy Policy and Terms of Service before signing up."
+      );
+      return;
+    }
     setLoading(true);
     setError("");
     try {
       const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName, email, password, preferredLanguage, role }),
+        body: JSON.stringify({
+          fullName,
+          email,
+          password,
+          preferredLanguage,
+          role,
+          consentAccepted,
+          marketingOptIn,
+        }),
       });
       const data = (await res.json()) as {
         ok?: boolean;
@@ -90,8 +108,9 @@ export default function SignupPage() {
         ) : (
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-ink-700">{dict.auth.fullName}</label>
+              <label htmlFor="signup-name" className="mb-1 block text-xs font-semibold text-ink-700">{dict.auth.fullName}</label>
               <Input
+                id="signup-name"
                 required
                 minLength={2}
                 value={fullName}
@@ -101,8 +120,9 @@ export default function SignupPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-ink-700">{dict.auth.email}</label>
+              <label htmlFor="signup-email" className="mb-1 block text-xs font-semibold text-ink-700">{dict.auth.email}</label>
               <Input
+                id="signup-email"
                 type="email"
                 required
                 value={email}
@@ -112,8 +132,9 @@ export default function SignupPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-ink-700">{dict.auth.password}</label>
+              <label htmlFor="signup-password" className="mb-1 block text-xs font-semibold text-ink-700">{dict.auth.password}</label>
               <Input
+                id="signup-password"
                 type="password"
                 required
                 minLength={8}
@@ -124,8 +145,9 @@ export default function SignupPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-ink-700">{dict.auth.language}</label>
+              <label htmlFor="signup-lang" className="mb-1 block text-xs font-semibold text-ink-700">{dict.auth.language}</label>
               <Select
+                id="signup-lang"
                 value={preferredLanguage}
                 onChange={(e) => setPreferredLanguage(e.target.value as Locale)}
               >
@@ -163,7 +185,48 @@ export default function SignupPage() {
               </div>
             </div>
 
-            {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
+            <div className="space-y-2 rounded-xl border border-sand-200 bg-sand-50 p-3 text-xs text-ink-700">
+              <p className="font-medium text-ink-900">
+                {locale === "he"
+                  ? "מסירת הפרטים נעשית מרצונך לשם יצירת חשבון וניהול הזמנות (סעיף 11 לתיקון 13). באפשרותך לייצא או למחוק את המידע בהגדרות."
+                  : "Providing your details is voluntary to operate your account and bookings (Israel Amendment 13 §11 / Ley 1581)."}
+              </p>
+              <label className="flex items-start gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={consentAccepted}
+                  onChange={(e) => setConsentAccepted(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-emerald-800"
+                  required
+                />
+                <span>
+                  {locale === "he" ? "אני מסכים/ה ל" : "I accept the "}
+                  <Link href={`/${locale}/legal/terms`} className="font-semibold text-terracotta-600 underline">
+                    {dict.footer.terms}
+                  </Link>
+                  {" & "}
+                  <Link href={`/${locale}/legal/privacy`} className="font-semibold text-terracotta-600 underline">
+                    {dict.footer.privacy}
+                  </Link>
+                  .
+                </span>
+              </label>
+              <label className="flex items-start gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={marketingOptIn}
+                  onChange={(e) => setMarketingOptIn(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-emerald-800"
+                />
+                <span>
+                  {locale === "he"
+                    ? "אשמח לקבל עדכונים ומבצעים בדוא\"ל (סעיף 30א לחוק התקשורת — ניתן להסרה בכל עת)."
+                    : "Optional: Send me service updates and offers by email (§30a opt-in; unsubscribe anytime)."}
+                </span>
+              </label>
+            </div>
+
+            {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
 
             <Button type="submit" disabled={loading} className="w-full" size="lg">
               {loading ? "Creating account..." : dict.auth.signupBtn}

@@ -5,6 +5,7 @@ import { clearSessionCookie, createSessionCookie, getCurrentUser } from "@/lib/a
 import { hashPassword, verifyPassword } from "@/lib/auth/crypto";
 import type { ProfileRow } from "@/lib/db/types";
 import { logAudit } from "@/lib/db/queries";
+import { isSameOriginRequest } from "@/lib/security/csrf";
 
 export const runtime = "edge";
 
@@ -57,6 +58,9 @@ const updateSchema = z.object({
 });
 
 export async function PATCH(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: "Cross-origin request refused." }, { status: 403 });
+  }
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -102,14 +106,22 @@ export async function PATCH(request: Request) {
   return NextResponse.json({ ok: true });
 }
 
-// Anonymizing account deletion
-export async function DELETE() {
+// Amendment 13 & Habeas Data permanent deletion / anonymization
+export async function DELETE(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: "Cross-origin request refused." }, { status: 403 });
+  }
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const db = await ensureDatabaseReady();
   const anonEmail = `deleted_${user.id}@anonymized.nomadhub.local`;
-  await db.batch([
+  const provider = await db
+    .prepare("SELECT id FROM providers WHERE user_id = ?")
+    .bind(user.id)
+    .first<{ id: string }>();
+
+  const stmts: D1PreparedStatement[] = [
     db
       .prepare(
         `UPDATE profiles
@@ -118,9 +130,26 @@ export async function DELETE() {
       )
       .bind(anonEmail, user.id),
     db
-      .prepare("UPDATE providers SET status = 'suspended', available = 0 WHERE user_id = ?")
+      .prepare("UPDATE providers SET status = 'suspended', available = 0, whatsapp_phone = NULL WHERE user_id = ?")
       .bind(user.id),
-  ]);
+    db
+      .prepare("UPDATE bookings SET notes = '[REDACTED]' WHERE customer_id = ?")
+      .bind(user.id),
+    db
+      .prepare("UPDATE messages SET body = '[REDACTED]' WHERE sender_id = ?")
+      .bind(user.id),
+    db
+      .prepare("DELETE FROM auth_tokens WHERE user_id = ?")
+      .bind(user.id),
+  ];
+
+  if (provider) {
+    stmts.push(
+      db.prepare("DELETE FROM provider_documents WHERE provider_id = ?").bind(provider.id)
+    );
+  }
+
+  await db.batch(stmts);
 
   await logAudit(user.id, "account.delete", "profile", user.id);
   await clearSessionCookie();

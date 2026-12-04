@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getEnvVar } from "@/lib/db/client";
 import { logAudit, searchProviders } from "@/lib/db/queries";
 import { classifyWhatsAppRequest } from "@/lib/whatsapp/classifier";
+import { constantTimeEqual, verifyHmacSha256Hex } from "@/lib/security/csrf";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 
 export const runtime = "edge";
@@ -10,25 +11,40 @@ export const runtime = "edge";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const mode = url.searchParams.get("hub.mode");
-  const token = url.searchParams.get("hub.verify_token");
+  const token = url.searchParams.get("hub.verify_token") ?? "";
   const challenge = url.searchParams.get("hub.challenge");
-  const expected = getEnvVar("WHATSAPP_VERIFY_TOKEN") ?? "nomadhub-verify-token";
+  const expected = getEnvVar("WHATSAPP_VERIFY_TOKEN");
 
-  if (mode === "subscribe" && token === expected && challenge) {
+  if (!expected) {
+    return NextResponse.json({ error: "Webhook verification not configured" }, { status: 503 });
+  }
+  if (mode === "subscribe" && challenge && constantTimeEqual(token, expected)) {
     return new NextResponse(challenge, { status: 200 });
   }
   return NextResponse.json({ error: "Verification failed" }, { status: 403 });
 }
 
-// Inbound WhatsApp request -> LLM / keyword classification -> route to verified Medellín providers
+// Inbound WhatsApp request -> verify Meta X-Hub-Signature-256 -> classify & route
 export async function POST(request: Request) {
   const ip = request.headers.get("cf-connecting-ip") ?? "local";
   if (!checkRateLimit(`wa:${ip}`, 40, 60_000).allowed) {
     return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429 });
   }
 
+  const appSecret = getEnvVar("WHATSAPP_APP_SECRET");
+  if (!appSecret) {
+    return NextResponse.json({ error: "Webhook signature verification is not configured" }, { status: 503 });
+  }
+
+  const rawBody = await request.text();
+  const sigHeader = request.headers.get("x-hub-signature-256");
+  const validSig = await verifyHmacSha256Hex(appSecret, rawBody, sigHeader);
+  if (!validSig) {
+    return NextResponse.json({ error: "Invalid webhook signature" }, { status: 401 });
+  }
+
   try {
-    const payload = (await request.json()) as {
+    const payload = JSON.parse(rawBody) as {
       text?: string;
       from?: string;
       entry?: Array<{
