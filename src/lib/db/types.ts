@@ -71,6 +71,7 @@ export interface ProviderRow {
   availability_note: string;
   available: number;
   whatsapp_phone: string | null;
+  website_url: string | null;
   created_at: string;
   updated_at: string;
 }

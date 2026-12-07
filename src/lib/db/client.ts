@@ -19,6 +19,9 @@ export interface CloudflareEnv {
   GOOGLE_CLIENT_SECRET?: string;
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
+  PAYPAL_CLIENT_ID?: string;
+  PAYPAL_CLIENT_SECRET?: string;
+  PAYPAL_ENV?: string;
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
   WHATSAPP_TOKEN?: string;
@@ -91,7 +94,7 @@ const SCHEMA_STATEMENTS = [
     response_time_hours INTEGER NOT NULL DEFAULT 4, starting_price_cents INTEGER NOT NULL DEFAULT 5000,
     rating_avg REAL NOT NULL DEFAULT 0, review_count INTEGER NOT NULL DEFAULT 0,
     availability_note TEXT NOT NULL DEFAULT 'Mon-Fri 9:00-18:00 COT', available INTEGER NOT NULL DEFAULT 1,
-    whatsapp_phone TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    whatsapp_phone TEXT, website_url TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
   `CREATE TABLE IF NOT EXISTS provider_documents (
@@ -207,16 +210,14 @@ export async function ensureDatabaseReady(): Promise<D1Database> {
       );
     }
 
-    // Core demo customer account (admin is provisioned exclusively via encrypted ADMIN_EMAIL)
-    statements.push(
-      db
-        .prepare(
-          "INSERT OR IGNORE INTO profiles (id, email, password_hash, role, full_name, preferred_language, email_verified) VALUES (?, ?, ?, ?, ?, ?, 1)"
-        )
-        .bind("user_customer_demo", "customer@nomadhub.test", pwHash, "customer", "Alex Rivera", "en")
-    );
+    // Ensure website_url column exists on upgraded D1 databases
+    try {
+      await db.prepare("ALTER TABLE providers ADD COLUMN website_url TEXT").run();
+    } catch {
+      // Column already exists
+    }
 
-    // Providers + Services
+    // Real Medellín Providers + Services
     for (const p of SEED_PROVIDERS) {
       statements.push(
         db
@@ -229,8 +230,8 @@ export async function ensureDatabaseReady(): Promise<D1Database> {
             `INSERT OR IGNORE INTO providers (
               id, user_id, slug, display_name, headline, bio, city_id, neighborhood_id, category_id,
               languages_json, status, verified_badge, response_time_hours, starting_price_cents,
-              rating_avg, review_count, availability_note, available
-            ) VALUES (?, ?, ?, ?, ?, ?, 'city_medellin', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`
+              rating_avg, review_count, availability_note, available, whatsapp_phone, website_url
+            ) VALUES (?, ?, ?, ?, ?, ?, 'city_medellin', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`
           )
           .bind(
             p.id,
@@ -248,7 +249,9 @@ export async function ensureDatabaseReady(): Promise<D1Database> {
             p.startingPriceCents,
             p.ratingAvg,
             p.reviewCount,
-            p.availabilityNote
+            p.availabilityNote,
+            p.whatsappPhone ?? null,
+            p.websiteUrl ?? null
           )
       );
 
@@ -297,86 +300,6 @@ export async function ensureDatabaseReady(): Promise<D1Database> {
         );
       });
     }
-
-    // Pending provider sample document for Admin Queue demo
-    statements.push(
-      db
-        .prepare(
-          "INSERT OR IGNORE INTO provider_documents (id, provider_id, doc_type, file_name, mime_type, size_bytes, data_base64, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')"
-        )
-        .bind(
-          "doc_elena_cedula",
-          "prov_pending_elena",
-          "cedula",
-          "cedula_elena_morales.txt",
-          "text/plain",
-          68,
-          btoa("Sample Colombian Cedula Verification Document - Elena Morales (Demo)")
-        )
-    );
-
-    // 3 Seeded Bookings for Demo Customer + Messages + Reviews + Payments
-    const autoRelease = new Date(Date.now() + 14 * 86400_000).toISOString();
-    statements.push(
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO bookings (
-            id, customer_id, provider_id, service_id, booking_type, title, notes, preferred_date,
-            amount_cents, commission_rate_bps, platform_fee_cents, provider_payout_cents,
-            status, escrow_status, auto_release_at
-          ) VALUES (?, 'user_customer_demo', 'prov_camila', 'svc_prov_camila_1', 'booking',
-            'Digital Nomad Visa (V) Full Filing', 'Arriving in El Poblado next week, remote SaaS contract ready.',
-            '2026-12-05', 45000, 1200, 5400, 39600, 'in_progress', 'held', ?)`
-        )
-        .bind("bk_demo_1", autoRelease),
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO payments (id, booking_id, provider_name, external_id, amount_cents, platform_fee_cents, status)
-           VALUES ('pay_demo_1', 'bk_demo_1', 'mock', 'mock_pi_demo_1', 45000, 5400, 'captured')`
-        ),
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO messages (id, booking_id, sender_id, body) VALUES
-           ('msg_demo_1', 'bk_demo_1', 'user_customer_demo', 'Hi Camila! I have my 3 months of bank statements and passport scan ready.'),
-           ('msg_demo_2', 'bk_demo_1', 'user_provider_demo', 'Hola Alex! Everything looks great — I will submit to Cancillería tomorrow morning.')`
-        ),
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO bookings (
-            id, customer_id, provider_id, service_id, booking_type, title, notes, preferred_date,
-            amount_cents, commission_rate_bps, platform_fee_cents, provider_payout_cents,
-            status, escrow_status, completed_at
-          ) VALUES ('bk_demo_2', 'user_customer_demo', 'prov_daniel', 'svc_prov_daniel_2', 'booking',
-            'Medellín Soft-Landing Day (SIM + Bank + EPS)', 'Need Claro eSIM and Bancolombia guidance.',
-            '2026-11-20', 15000, 1200, 1800, 13200, 'completed', 'released', datetime('now', '-3 days'))`
-        ),
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO payments (id, booking_id, provider_name, external_id, amount_cents, platform_fee_cents, status)
-           VALUES ('pay_demo_2', 'bk_demo_2', 'mock', 'mock_pi_demo_2', 15000, 1800, 'released')`
-        ),
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO payouts (id, booking_id, provider_id, amount_cents, status, external_id, paid_at)
-           VALUES ('po_demo_2', 'bk_demo_2', 'prov_daniel', 13200, 'paid', 'mock_po_demo_2', datetime('now', '-3 days'))`
-        ),
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO reviews (id, booking_id, customer_id, provider_id, rating, comment)
-           VALUES ('rev_demo_2', 'bk_demo_2', 'user_customer_demo', 'prov_daniel', 5,
-           'Daniel made my first day in Medellín effortless. Got my SIM, local bank tips, and neighborhood tour in one afternoon.')`
-        ),
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO bookings (
-            id, customer_id, provider_id, service_id, booking_type, title, notes, preferred_date,
-            amount_cents, commission_rate_bps, platform_fee_cents, provider_payout_cents,
-            status, escrow_status
-          ) VALUES ('bk_demo_3', 'user_customer_demo', 'prov_andres', 'svc_prov_andres_1', 'quote',
-            'Custom Quote: Monitor Arm + Kitchen Faucet Fix', 'El Poblado apartment near Parque Lleras.',
-            '2026-12-10', 4500, 1200, 540, 3960, 'quoted', 'unpaid')`
-        )
-    );
 
     // Run in chunks of 40 to stay well within D1 batch limits
     for (let i = 0; i < statements.length; i += 40) {

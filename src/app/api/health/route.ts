@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ensureDatabaseReady } from "@/lib/db/client";
-import { isMockPaymentsMode } from "@/lib/payments";
+import { isPayPalConfigured } from "@/lib/payments";
 
 export const runtime = "edge";
 
@@ -18,7 +18,7 @@ export async function GET() {
       providers: prov?.c ?? 0,
       categories: cat?.c ?? 0,
       bundles: bnd?.c ?? 0,
-      paymentsMode: isMockPaymentsMode() ? "mock" : "stripe_connect",
+      paymentsMode: isPayPalConfigured() ? "paypal" : "direct_quote",
     });
   } catch (err) {
     return NextResponse.json(

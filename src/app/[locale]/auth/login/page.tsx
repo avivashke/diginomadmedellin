@@ -3,10 +3,9 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Mail, ShieldCheck, Sparkles } from "lucide-react";
+import { Mail, ShieldCheck } from "lucide-react";
 import { getDictionary, type Locale } from "@/i18n";
 import { Button, Card, Input } from "@/components/ui/primitives";
-import { SEED_PASSWORD_PLAIN } from "@/lib/db/seed-data";
 
 export default function LoginPage() {
   const params = useParams<{ locale: string }>();
@@ -165,31 +164,6 @@ export default function LoginPage() {
               {dict.nav.signup}
             </Link>
           </p>
-        </Card>
-
-        {/* One-Click Demo Accounts */}
-        <Card className="border-emerald-200 bg-emerald-50/70 p-5">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-900">
-            <Sparkles className="h-4 w-4 text-terracotta-500" />
-            {dict.auth.demoAccounts}
-          </div>
-          <div className="mt-3 grid gap-2">
-            {[
-              { label: "Customer (Alex Rivera → /dashboard)", email: "customer@nomadhub.test" },
-              { label: "Provider (Camila Restrepo → /provider)", email: "provider@nomadhub.test" },
-            ].map((demo) => (
-              <button
-                key={demo.email}
-                type="button"
-                disabled={loading}
-                onClick={() => void submitLogin(demo.email, SEED_PASSWORD_PLAIN)}
-                className="flex items-center justify-between rounded-xl border border-emerald-200 bg-white px-3.5 py-2 text-start text-xs font-medium text-ink-800 hover:border-emerald-700 hover:bg-emerald-50"
-              >
-                <span>{demo.label}</span>
-                <span className="font-semibold text-emerald-800">Log in →</span>
-              </button>
-            ))}
-          </div>
         </Card>
       </div>
     </div>

@@ -21,8 +21,6 @@ export default function SignupPage() {
   const [role, setRole] = useState<"customer" | "provider">(initialRole);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [demoVerifyUrl, setDemoVerifyUrl] = useState<string | null>(null);
-  const [nextUrl, setNextUrl] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,14 +43,8 @@ export default function SignupPage() {
         setLoading(false);
         return;
       }
-      if (data.demoVerifyUrl) {
-        setDemoVerifyUrl(data.demoVerifyUrl);
-        setNextUrl(data.redirectTo ?? `/${preferredLanguage}/dashboard`);
-        setLoading(false);
-      } else {
-        router.push(data.redirectTo ?? `/${preferredLanguage}/dashboard`);
-        router.refresh();
-      }
+      router.push(data.redirectTo ?? `/${preferredLanguage}/dashboard`);
+      router.refresh();
     } catch {
       setError("Network error while creating account.");
       setLoading(false);
@@ -65,30 +57,7 @@ export default function SignupPage() {
         <h1 className="font-display text-2xl font-bold text-ink-900">{dict.auth.signupTitle}</h1>
         <p className="mt-1 text-sm text-ink-500">{dict.auth.signupSubtitle}</p>
 
-        {demoVerifyUrl ? (
-          <div className="mt-6 space-y-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-            <p className="font-semibold">Account created! Verify your email (Demo Mode):</p>
-            <a
-              href={demoVerifyUrl}
-              className="block rounded-xl bg-emerald-800 px-4 py-2.5 text-center font-semibold text-white hover:bg-emerald-900"
-            >
-              Click to Verify Email & Continue →
-            </a>
-            {nextUrl && (
-              <button
-                type="button"
-                onClick={() => {
-                  router.push(nextUrl);
-                  router.refresh();
-                }}
-                className="w-full text-center text-xs text-ink-600 underline"
-              >
-                Or skip verification for now
-              </button>
-            )}
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
               <label className="mb-1 block text-xs font-semibold text-ink-700">{dict.auth.fullName}</label>
               <Input
@@ -165,11 +134,10 @@ export default function SignupPage() {
 
             {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
 
-            <Button type="submit" disabled={loading} className="w-full" size="lg">
-              {loading ? "Creating account..." : dict.auth.signupBtn}
-            </Button>
-          </form>
-        )}
+          <Button type="submit" disabled={loading} className="w-full" size="lg">
+            {loading ? "Creating account..." : dict.auth.signupBtn}
+          </Button>
+        </form>
 
         <p className="mt-5 text-center text-xs text-ink-500">
           {dict.auth.hasAccount}{" "}

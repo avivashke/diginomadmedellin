@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BadgeCheck, Calendar, Clock, MapPin, Star } from "lucide-react";
 import { getCommissionRateBps, getProviderBySlug } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth/session";
-import { isMockPaymentsMode } from "@/lib/payments";
+import { isPayPalConfigured } from "@/lib/payments";
 import { Avatar, Badge, Card } from "@/components/ui/primitives";
 import { BookingPanel } from "@/components/marketplace/BookingPanel";
 import { formatDate, formatUsd } from "@/lib/utils";
@@ -182,8 +182,10 @@ export default async function ProviderProfilePage({
             providerName={provider.display_name}
             services={services}
             commissionPercent={rateBps / 100}
-            isMockPayments={isMockPaymentsMode()}
+            isPayPalEnabled={isPayPalConfigured()}
             isLoggedIn={Boolean(user)}
+            websiteUrl={provider.website_url}
+            whatsappPhone={provider.whatsapp_phone}
           />
         </div>
       </div>
