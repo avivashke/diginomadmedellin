@@ -39,12 +39,21 @@ export function BundleBookButton({
         bundleId,
         preferredDate: date || undefined,
         notes,
+        locale,
       }),
     });
-    const data = (await res.json()) as { bookingId?: string; error?: string };
+    const data = (await res.json()) as {
+      bookingId?: string;
+      paypalApproveUrl?: string;
+      error?: string;
+    };
     if (!res.ok || !data.bookingId) {
-      setError(data.error ?? "Failed to book bundle.");
+      setError(data.error ?? "Failed to request bundle.");
       setLoading(false);
+      return;
+    }
+    if (data.paypalApproveUrl) {
+      window.location.href = data.paypalApproveUrl;
       return;
     }
     router.push(`/${locale}/bookings/${data.bookingId}`);
