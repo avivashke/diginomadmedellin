@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink, MessageCircle, ShieldCheck } from "lucide-react";
 import type { ServiceRow } from "@/lib/db/types";
@@ -35,6 +35,7 @@ export function BookingPanel({
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const submittingRef = useRef(false);
 
   const selectedService = services.find((s) => s.id === serviceId);
   const waDigits = whatsappPhone ? whatsappPhone.replace(/[^0-9]/g, "") : "";
@@ -50,6 +51,9 @@ export function BookingPanel({
       router.push(`/${locale}/auth/login?next=/${locale}/providers`);
       return;
     }
+    // Ignore double clicks before React re-renders the disabled button.
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setLoading(true);
     setError("");
     try {
@@ -73,6 +77,7 @@ export function BookingPanel({
       };
       if (!res.ok || !data.bookingId) {
         setError(data.error ?? "Could not submit request.");
+        submittingRef.current = false;
         setLoading(false);
         return;
       }
@@ -84,6 +89,7 @@ export function BookingPanel({
       router.refresh();
     } catch {
       setError("Network error while submitting request.");
+      submittingRef.current = false;
       setLoading(false);
     }
   };

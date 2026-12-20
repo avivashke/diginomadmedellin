@@ -117,45 +117,77 @@ export async function PATCH(
 
   if (parsed.data.action === "pay_escrow") {
     if (!isCustomer && !isAdmin) return NextResponse.json({ error: "Only customer can pay." }, { status: 403 });
+    if (booking.status === "cancelled") {
+      return NextResponse.json({ error: "Cancelled booking cannot be paid." }, { status: 400 });
+    }
     if (booking.escrow_status !== "unpaid") {
       return NextResponse.json({ error: "Escrow already captured." }, { status: 400 });
     }
-    const capture = await paymentProvider.captureEscrow({
-      bookingId: booking.id,
-      amountCents: booking.amount_cents,
-      platformFeeCents: booking.platform_fee_cents,
-      customerEmail: booking.customer_email,
-    });
     const autoReleaseDays = await getAutoReleaseDays();
     const autoReleaseAt = new Date(Date.now() + autoReleaseDays * 86400_000).toISOString();
-    await db.batch([
-      db
+    // Claim the booking atomically before charging, so a double submit or two
+    // open tabs cannot capture the customer twice.
+    const claim = await db
+      .prepare(
+        `UPDATE bookings
+         SET status = 'confirmed', escrow_status = 'held', auto_release_at = ?, updated_at = datetime('now')
+         WHERE id = ? AND escrow_status = 'unpaid' AND status NOT IN ('cancelled', 'completed')`
+      )
+      .bind(autoReleaseAt, booking.id)
+      .run();
+    const claimResult = claim as { meta?: { changes?: number } } | undefined;
+    if (claimResult?.meta && claimResult.meta.changes === 0) {
+      return NextResponse.json({ error: "Escrow already captured." }, { status: 400 });
+    }
+    let capture;
+    try {
+      capture = await paymentProvider.captureEscrow({
+        bookingId: booking.id,
+        amountCents: booking.amount_cents,
+        platformFeeCents: booking.platform_fee_cents,
+        customerEmail: booking.customer_email,
+      });
+    } catch {
+      // Payment failed or expired: release the claim so the customer can try again.
+      await db
         .prepare(
           `UPDATE bookings
-           SET status = 'confirmed', escrow_status = 'held', auto_release_at = ?, updated_at = datetime('now')
-           WHERE id = ?`
+           SET status = ?, escrow_status = 'unpaid', auto_release_at = NULL, updated_at = datetime('now')
+           WHERE id = ? AND escrow_status = 'held'`
         )
-        .bind(autoReleaseAt, booking.id),
-      db
-        .prepare(
-          `INSERT INTO payments (id, booking_id, provider_name, external_id, amount_cents, platform_fee_cents, status)
-           VALUES (?, ?, ?, ?, ?, ?, 'captured')`
-        )
-        .bind(
-          generateId("pay"),
-          booking.id,
-          capture.providerName,
-          capture.externalId,
-          booking.amount_cents,
-          booking.platform_fee_cents
-        ),
-    ]);
+        .bind(booking.status, booking.id)
+        .run();
+      return NextResponse.json(
+        { error: "Payment failed. No money was held. Please try again." },
+        { status: 502 }
+      );
+    }
+    await db
+      .prepare(
+        `INSERT INTO payments (id, booking_id, provider_name, external_id, amount_cents, platform_fee_cents, status)
+         VALUES (?, ?, ?, ?, ?, ?, 'captured')`
+      )
+      .bind(
+        generateId("pay"),
+        booking.id,
+        capture.providerName,
+        capture.externalId,
+        booking.amount_cents,
+        booking.platform_fee_cents
+      )
+      .run();
     await logAudit(user.id, "booking.escrow_captured", "booking", booking.id);
     return NextResponse.json({ ok: true });
   }
 
   if (parsed.data.action === "start_work") {
     if (!isProvider && !isAdmin) return NextResponse.json({ error: "Provider only." }, { status: 403 });
+    if (booking.escrow_status !== "held") {
+      return NextResponse.json({ error: "Escrow must be held before work starts." }, { status: 400 });
+    }
+    if (booking.status !== "confirmed") {
+      return NextResponse.json({ error: "Only confirmed bookings can start." }, { status: 400 });
+    }
     await db
       .prepare("UPDATE bookings SET status = 'in_progress', updated_at = datetime('now') WHERE id = ?")
       .bind(booking.id)
@@ -169,6 +201,12 @@ export async function PATCH(
     }
     if (booking.escrow_status !== "held") {
       return NextResponse.json({ error: "Escrow is not held." }, { status: 400 });
+    }
+    if (booking.status === "disputed") {
+      return NextResponse.json(
+        { error: "This booking is disputed. An admin must resolve the dispute first." },
+        { status: 400 }
+      );
     }
     const released = await releaseEscrowForBooking(
       db,
@@ -189,6 +227,10 @@ export async function PATCH(
   }
 
   if (parsed.data.action === "open_dispute") {
+    if (booking.status === "disputed") return NextResponse.json({ ok: true });
+    if (booking.escrow_status !== "held") {
+      return NextResponse.json({ error: "Only held escrow can be disputed." }, { status: 400 });
+    }
     await db
       .prepare("UPDATE bookings SET status = 'disputed', updated_at = datetime('now') WHERE id = ?")
       .bind(booking.id)
@@ -199,6 +241,9 @@ export async function PATCH(
 
   if (parsed.data.action === "refund") {
     if (!isAdmin) return NextResponse.json({ error: "Admin only." }, { status: 403 });
+    if (booking.escrow_status !== "held") {
+      return NextResponse.json({ error: "Escrow is not held." }, { status: 400 });
+    }
     const payment = await db
       .prepare("SELECT * FROM payments WHERE booking_id = ? ORDER BY created_at DESC LIMIT 1")
       .bind(booking.id)
@@ -223,6 +268,12 @@ export async function PATCH(
   if (parsed.data.action === "cancel") {
     if (!isCustomer && !isAdmin) {
       return NextResponse.json({ error: "Only the customer or admin may cancel a booking." }, { status: 403 });
+    }
+    if (booking.status === "cancelled") {
+      return NextResponse.json({ ok: true });
+    }
+    if (booking.status === "completed" || booking.escrow_status === "released") {
+      return NextResponse.json({ error: "Completed booking cannot be cancelled." }, { status: 400 });
     }
     if (booking.escrow_status === "held") {
       const payment = await db

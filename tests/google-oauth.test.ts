@@ -10,9 +10,11 @@ import {
   createCodeVerifier,
   createOAuthState,
   isGoogleConfigured,
+  OAUTH_COOKIE_NAME,
   openOAuthState,
   sealOAuthState,
 } from "@/lib/auth/google";
+import { GET as googleCallback } from "@/app/api/auth/google/callback/route";
 
 describe("Google OAuth PKCE", () => {
   it("matches the RFC 7636 S256 test vector", async () => {
@@ -90,6 +92,32 @@ describe("Google OAuth PKCE", () => {
       process.env.GOOGLE_CLIENT_ID = "id";
       process.env.GOOGLE_CLIENT_SECRET = "secret";
       expect(isGoogleConfigured()).toBe(true);
+    } finally {
+      if (origId === undefined) delete process.env.GOOGLE_CLIENT_ID;
+      else process.env.GOOGLE_CLIENT_ID = origId;
+      if (origSecret === undefined) delete process.env.GOOGLE_CLIENT_SECRET;
+      else process.env.GOOGLE_CLIENT_SECRET = origSecret;
+    }
+  });
+
+  it("clears the OAuth state cookie on callback failure and rejects bad state", async () => {
+    const origId = process.env.GOOGLE_CLIENT_ID;
+    const origSecret = process.env.GOOGLE_CLIENT_SECRET;
+    process.env.GOOGLE_CLIENT_ID = "id";
+    process.env.GOOGLE_CLIENT_SECRET = "secret";
+    try {
+      const res = await googleCallback(
+        new Request(
+          "http://localhost:3000/api/auth/google/callback?code=abc&state=wrong&locale=en",
+          { headers: { cookie: `theme=dark; ${OAUTH_COOKIE_NAME}=tampered.token` } }
+        )
+      );
+      expect(res.status).toBe(307);
+      expect(res.headers.get("location")).toContain("oauth=invalid_state");
+      const setCookie = (res.headers.get("set-cookie") ?? "").toLowerCase();
+      expect(setCookie).toContain(`${OAUTH_COOKIE_NAME}=`);
+      expect(setCookie).toContain("max-age=0");
+      expect(setCookie).toContain("httponly");
     } finally {
       if (origId === undefined) delete process.env.GOOGLE_CLIENT_ID;
       else process.env.GOOGLE_CLIENT_ID = origId;

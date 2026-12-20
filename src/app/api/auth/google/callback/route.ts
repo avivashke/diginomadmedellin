@@ -17,6 +17,23 @@ import {
 
 export const runtime = "edge";
 
+/** Read one cookie by exact name; ignore malformed percent-encoding. */
+function readCookie(header: string | null, name: string): string | undefined {
+  if (!header) return undefined;
+  for (const part of header.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx < 0) continue;
+    if (part.slice(0, idx).trim() !== name) continue;
+    const raw = part.slice(idx + 1).trim();
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  }
+  return undefined;
+}
+
 /**
  * Google redirects back here with ?code=...&state=...
  * We verify the sealed state cookie, exchange the code, find or create the
@@ -25,8 +42,20 @@ export const runtime = "edge";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const fallbackBase = getAppBaseUrl(request.url);
+
+  // Every exit clears the short-lived state cookie so it cannot be replayed.
+  const finish = (res: NextResponse) => {
+    res.cookies.set(OAUTH_COOKIE_NAME, "", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 0,
+    });
+    return res;
+  };
   const loginFailure = (reason: string) =>
-    NextResponse.redirect(new URL(`/en/auth/login?oauth=${reason}`, fallbackBase));
+    finish(NextResponse.redirect(new URL(`/en/auth/login?oauth=${reason}`, fallbackBase)));
 
   const ip = request.headers.get("cf-connecting-ip") ?? "local";
   if (!checkRateLimit(`google-callback:${ip}`, 10, 60_000).allowed) {
@@ -44,23 +73,12 @@ export async function GET(request: Request) {
 
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
-  const cookieToken = request.headers.get("cookie")?.split(OAUTH_COOKIE_NAME + "=")[1]?.split(";")[0]?.trim();
+  const cookieToken = readCookie(request.headers.get("cookie"), OAUTH_COOKIE_NAME);
 
   if (!code || !state || !cookieToken) return loginFailure("invalid_state");
 
-  const sealed = await openOAuthState(decodeURIComponent(cookieToken));
+  const sealed = await openOAuthState(cookieToken);
   if (!sealed || sealed.state !== state) return loginFailure("invalid_state");
-
-  const clearCookie = (res: NextResponse) => {
-    res.cookies.set(OAUTH_COOKIE_NAME, "", {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 0,
-    });
-    return res;
-  };
 
   let googleProfile;
   try {
@@ -71,12 +89,12 @@ export async function GET(request: Request) {
     });
     googleProfile = await fetchGoogleProfile(tokens.access_token);
   } catch {
-    return clearCookie(loginFailure("exchange_failed"));
+    return loginFailure("exchange_failed");
   }
 
   const email = googleProfile.email.trim().toLowerCase();
   if (!googleProfile.email_verified) {
-    return clearCookie(loginFailure("email_not_verified"));
+    return loginFailure("email_not_verified");
   }
 
   try {
@@ -102,17 +120,17 @@ export async function GET(request: Request) {
       created = true;
     }
 
-    if (!profile) return clearCookie(loginFailure("oauth_error"));
+    if (!profile) return loginFailure("oauth_error");
 
     await createSessionCookie(profile);
     await logAudit(profile.id, created ? "auth.signup" : "auth.login", "profile", profile.id, {
       via: "google_oauth",
     });
 
-    return clearCookie(
+    return finish(
       NextResponse.redirect(new URL(roleHomePath(profile.role, sealed.locale), fallbackBase))
     );
   } catch {
-    return clearCookie(loginFailure("oauth_error"));
+    return loginFailure("oauth_error");
   }
 }

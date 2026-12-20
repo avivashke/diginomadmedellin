@@ -18,6 +18,7 @@ export interface DueEscrowBooking {
   provider_payout_cents: number;
   amount_cents: number;
   auto_release_at: string | null;
+  status?: string;
 }
 
 export interface ReleasedBooking {
@@ -41,7 +42,7 @@ export async function selectDueEscrows(
 ): Promise<DueEscrowBooking[]> {
   const res = await db
     .prepare(
-      `SELECT id, provider_id, provider_payout_cents, amount_cents, auto_release_at
+      `SELECT id, provider_id, provider_payout_cents, amount_cents, auto_release_at, status
        FROM bookings
        WHERE escrow_status = 'held'
          AND auto_release_at IS NOT NULL
@@ -56,10 +57,11 @@ export async function selectDueEscrows(
 }
 
 /**
- * Release escrow for one booking. The UPDATE is guarded by
- * `escrow_status = 'held'` so two overlapping sweep runs (or a sweep
- * racing a manual release) can never pay a provider twice.
- * Returns null when the booking is no longer held (already settled).
+ * Release escrow for one booking. The booking is first claimed with an
+ * atomic `held -> released` UPDATE, and the provider payout is only
+ * requested and recorded by the caller that won that claim. Two
+ * overlapping sweep runs (or a sweep racing a manual release) can never
+ * pay a provider twice. Returns null when the booking is no longer held.
  */
 export async function releaseEscrowForBooking(
   db: D1Database,
@@ -67,28 +69,49 @@ export async function releaseEscrowForBooking(
   paymentProvider: PaymentProvider,
   actorId: string | null
 ): Promise<ReleasedBooking | null> {
+  // Atomically claim the release. Only one caller can change the row.
+  const claim = await db
+    .prepare(
+      `UPDATE bookings
+       SET status = 'completed', escrow_status = 'released',
+           completed_at = datetime('now'), updated_at = datetime('now')
+       WHERE id = ? AND escrow_status = 'held'`
+    )
+    .bind(booking.id)
+    .run();
+  const claimResult = claim as { meta?: { changes?: number } } | undefined;
+  // A missing counter is treated as success for mocked/local drivers;
+  // 0 means another run already settled this booking.
+  if (claimResult?.meta && claimResult.meta.changes === 0) return null;
+
   const payment = await db
     .prepare("SELECT * FROM payments WHERE booking_id = ? ORDER BY created_at DESC LIMIT 1")
     .bind(booking.id)
     .first<{ id: string; external_id: string }>();
 
-  const released = payment
-    ? await paymentProvider.releaseEscrow({
-        externalPaymentId: payment.external_id,
-        providerPayoutCents: booking.provider_payout_cents,
-      })
-    : { payoutExternalId: `mock_po_${generateId().slice(0, 8)}` };
-
-  const stmts: D1PreparedStatement[] = [
-    db
+  let released: { payoutExternalId: string };
+  try {
+    released = payment
+      ? await paymentProvider.releaseEscrow({
+          externalPaymentId: payment.external_id,
+          providerPayoutCents: booking.provider_payout_cents,
+        })
+      : { payoutExternalId: `mock_po_${generateId().slice(0, 8)}` };
+  } catch (err) {
+    // Provider payout failed: put the booking back into held so a later run retries.
+    const previousStatus = booking.status && booking.status !== "completed" ? booking.status : "confirmed";
+    await db
       .prepare(
         `UPDATE bookings
-         SET status = 'completed', escrow_status = 'released',
-             completed_at = datetime('now'), updated_at = datetime('now')
-         WHERE id = ? AND escrow_status = 'held'`
+         SET status = ?, escrow_status = 'held', completed_at = NULL, updated_at = datetime('now')
+         WHERE id = ? AND escrow_status = 'released'`
       )
-      .bind(booking.id),
-  ];
+      .bind(previousStatus, booking.id)
+      .run();
+    throw err;
+  }
+
+  const stmts: D1PreparedStatement[] = [];
   if (payment) {
     stmts.push(
       db
@@ -106,11 +129,7 @@ export async function releaseEscrowForBooking(
         .bind(generateId("po"), booking.id, booking.provider_id, booking.provider_payout_cents, released.payoutExternalId)
     );
   }
-  const results = await db.batch(stmts);
-  const bookingUpdate = results[0] as { meta?: { changes?: number } } | undefined;
-  // D1 batch responses expose meta.changes; a missing counter is treated as success
-  // for mocked/local drivers, a 0 means another run already settled it.
-  if (bookingUpdate?.meta && bookingUpdate.meta.changes === 0) return null;
+  if (stmts.length > 0) await db.batch(stmts);
 
   await db
     .prepare(

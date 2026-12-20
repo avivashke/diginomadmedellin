@@ -59,6 +59,19 @@ class FakeD1 {
         throw new Error(`Unhandled .first(): ${sql}`);
       },
       async run() {
+        if (
+          sql.includes("UPDATE bookings") &&
+          sql.includes("escrow_status = 'held'") &&
+          sql.includes("completed_at = NULL")
+        ) {
+          // Revert after a failed provider payout.
+          const [prevStatus, bookingId] = stmt.params as [string, string];
+          const b = self.bookings.find((x) => x.id === bookingId);
+          if (!b || b.escrow_status !== "released") return { meta: { changes: 0 } };
+          b.status = prevStatus;
+          b.escrow_status = "held";
+          return { meta: { changes: 1 } };
+        }
         if (sql.includes("UPDATE bookings")) {
           const [bookingId] = stmt.params as [string];
           const b = self.bookings.find((x) => x.id === bookingId);
