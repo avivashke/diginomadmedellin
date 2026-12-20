@@ -172,6 +172,33 @@ describe("Escrow auto-release sweep", () => {
     // failed booking stays held for the next retry
     expect(db.bookings.find((b) => b.id === "bk_due")?.escrow_status).toBe("held");
   });
+  it("integration: overdue released once, disputed/future held, second run idempotent", async () => {
+    const db = new FakeD1();
+    db.bookings = [
+      seedBooking({ id: "bk_overdue" }),
+      seedBooking({ id: "bk_disputed", status: "disputed" }),
+      seedBooking({ id: "bk_future", auto_release_at: "2026-02-01T00:00:00.000Z" }),
+      seedBooking({ id: "bk_done", escrow_status: "released", status: "completed" }),
+      seedBooking({ id: "bk_no_date", auto_release_at: null }),
+    ];
+    db.payments.set("pay_bk_overdue", { id: "pay_bk_overdue", external_id: "cap_1", status: "captured" });
+
+    const first = await releaseDueEscrows(db as unknown as D1Database, { now: NOW });
+    expect(first.released.map((r) => r.bookingId)).toEqual(["bk_overdue"]);
+    expect(first.failed).toEqual([]);
+    expect(db.payouts).toHaveLength(1);
+    expect(db.payouts[0].amount_cents).toBe(8800);
+    expect(db.audits).toHaveLength(1);
+    expect(db.bookings.find((b) => b.id === "bk_overdue")?.escrow_status).toBe("released");
+
+    const second = await releaseDueEscrows(db as unknown as D1Database, { now: NOW });
+    expect(second.released).toEqual([]);
+    expect(db.payouts).toHaveLength(1);
+
+    expect(db.bookings.find((b) => b.id === "bk_disputed")?.escrow_status).toBe("held");
+    expect(db.bookings.find((b) => b.id === "bk_future")?.escrow_status).toBe("held");
+  });
+
 });
 
 describe("Cron request authorization", () => {
