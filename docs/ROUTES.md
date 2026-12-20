@@ -25,6 +25,9 @@ All page routes are localized under `/{locale}` where `locale` is `en`, `es`, or
 
 ## API Endpoints (Cloudflare Pages Edge Runtime)
 - `GET /api/health` — D1 connectivity & seed counts
+- `GET /api/auth/google` — Google OAuth start (PKCE; `?format=json` probe for the login button)
+- `GET /api/auth/google/callback` — Google OAuth callback (creates/signs session)
+- `GET|POST /api/cron/release-escrow` — Escrow auto-release sweep (Bearer `CRON_SECRET` or admin session; GET previews due bookings, POST releases them)
 - `POST /api/auth/login`, `/api/auth/signup`, `/api/auth/logout`, `/api/auth/token`, `/api/auth/reset-password`
 - `GET /api/auth/verify` — Email verification & magic link login
 - `GET|PATCH|DELETE /api/account` — JSON export, profile/password update, anonymizing delete

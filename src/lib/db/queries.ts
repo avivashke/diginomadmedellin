@@ -199,6 +199,15 @@ export async function listBundles(onlyActive = true): Promise<BundleWithItems[]>
   }));
 }
 
+export async function getAutoReleaseDays(): Promise<number> {
+  const db = await ensureDatabaseReady();
+  const row = await db
+    .prepare("SELECT value FROM platform_settings WHERE key = 'auto_release_days'")
+    .first<{ value: string }>();
+  const parsed = parseInt(row?.value ?? "14", 10);
+  return Number.isFinite(parsed) && parsed >= 1 && parsed <= 60 ? parsed : 14;
+}
+
 export async function getCommissionRateBps(): Promise<number> {
   const db = await ensureDatabaseReady();
   const row = await db

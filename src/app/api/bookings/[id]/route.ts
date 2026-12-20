@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ensureDatabaseReady } from "@/lib/db/client";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getBookingDetail, getCommissionRateBps, logAudit } from "@/lib/db/queries";
+import { getBookingDetail, getCommissionRateBps, getAutoReleaseDays, logAudit } from "@/lib/db/queries";
+import { releaseEscrowForBooking } from "@/lib/escrow/release";
 import { calculateCommission, getPaymentProvider } from "@/lib/payments";
 import { isSameOriginRequest } from "@/lib/security/csrf";
 import { generateId } from "@/lib/utils";
@@ -125,7 +126,8 @@ export async function PATCH(
       platformFeeCents: booking.platform_fee_cents,
       customerEmail: booking.customer_email,
     });
-    const autoReleaseAt = new Date(Date.now() + 14 * 86400_000).toISOString();
+    const autoReleaseDays = await getAutoReleaseDays();
+    const autoReleaseAt = new Date(Date.now() + autoReleaseDays * 86400_000).toISOString();
     await db.batch([
       db
         .prepare(
@@ -165,48 +167,24 @@ export async function PATCH(
     if (!isCustomer && !isAdmin) {
       return NextResponse.json({ error: "Only the customer or admin can release escrow." }, { status: 403 });
     }
-    const payment = await db
-      .prepare("SELECT * FROM payments WHERE booking_id = ? ORDER BY created_at DESC LIMIT 1")
-      .bind(booking.id)
-      .first<{ id: string; external_id: string }>();
-
-    const released = payment
-      ? await paymentProvider.releaseEscrow({
-          externalPaymentId: payment.external_id,
-          providerPayoutCents: booking.provider_payout_cents,
-        })
-      : { payoutExternalId: `mock_po_${generateId().slice(0, 8)}` };
-
-    const stmts: D1PreparedStatement[] = [
-      db
-        .prepare(
-          `UPDATE bookings
-           SET status = 'completed', escrow_status = 'released', completed_at = datetime('now'), updated_at = datetime('now')
-           WHERE id = ?`
-        )
-        .bind(booking.id),
-    ];
-    if (payment) {
-      stmts.push(
-        db
-          .prepare("UPDATE payments SET status = 'released', updated_at = datetime('now') WHERE id = ?")
-          .bind(payment.id)
-      );
+    if (booking.escrow_status !== "held") {
+      return NextResponse.json({ error: "Escrow is not held." }, { status: 400 });
     }
-    if (booking.provider_id) {
-      stmts.push(
-        db
-          .prepare(
-            `INSERT INTO payouts (id, booking_id, provider_id, amount_cents, status, external_id, paid_at)
-             VALUES (?, ?, ?, ?, 'paid', ?, datetime('now'))`
-          )
-          .bind(generateId("po"), booking.id, booking.provider_id, booking.provider_payout_cents, released.payoutExternalId)
-      );
+    const released = await releaseEscrowForBooking(
+      db,
+      {
+        id: booking.id,
+        provider_id: booking.provider_id,
+        provider_payout_cents: booking.provider_payout_cents,
+        amount_cents: booking.amount_cents,
+        auto_release_at: booking.auto_release_at,
+      },
+      paymentProvider,
+      user.id
+    );
+    if (!released) {
+      return NextResponse.json({ error: "Escrow was already settled." }, { status: 400 });
     }
-    await db.batch(stmts);
-    await logAudit(user.id, "booking.escrow_released", "booking", booking.id, {
-      payoutCents: booking.provider_payout_cents,
-    });
     return NextResponse.json({ ok: true });
   }
 

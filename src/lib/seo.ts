@@ -292,9 +292,6 @@ export function organizationJsonLd(): Json {
     foundingLocation: { "@type": "Place", name: "Medellín, Antioquia, Colombia" },
     areaServed: [
       { "@type": "City", name: "Medellín" },
-      { "@type": "City", name: "Bogotá" },
-      { "@type": "City", name: "Cartagena" },
-      { "@type": "City", name: "Cali" },
     ],
     knowsLanguage: ["en", "es", "he"],
     contactPoint: [

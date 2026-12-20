@@ -18,7 +18,8 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [magicInfo, setMagicInfo] = useState<{ message: string; demoLink?: string } | null>(null);
-  const [googleNotice, setGoogleNotice] = useState(false);
+  const [googleNotice, setGoogleNotice] = useState<string | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const submitLogin = async (loginEmail: string, loginPassword: string) => {
     setLoading(true);
@@ -49,6 +50,26 @@ export default function LoginPage() {
     } catch {
       setError("Network error while logging in.");
       setLoading(false);
+    }
+  };
+
+  const handleGoogle = async () => {
+    if (googleLoading) return;
+    setGoogleLoading(true);
+    setGoogleNotice(null);
+    setError("");
+    try {
+      const res = await fetch(`/api/auth/google?format=json&locale=${locale}`);
+      const data = (await res.json()) as { configured?: boolean; url?: string; error?: string };
+      if (res.ok && data.url) {
+        window.location.href = data.url; // state cookie was set by the probe response
+        return;
+      }
+      setGoogleNotice(data.error ?? "Google login is not available yet.");
+    } catch {
+      setGoogleNotice("Google login is not available right now.");
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
@@ -147,14 +168,11 @@ export default function LoginPage() {
               <Mail className="h-4 w-4" />
               {dict.auth.magicLinkBtn}
             </Button>
-            <Button type="button" variant="outline" onClick={() => setGoogleNotice((v) => !v)}>
-              {dict.auth.googleBtn}
+            <Button type="button" variant="outline" onClick={handleGoogle} disabled={loading}>
+              {googleLoading ? "Opening Google..." : dict.auth.googleBtn}
             </Button>
             {googleNotice && (
-              <div className="rounded-xl bg-sand-100 p-3 text-xs text-ink-700">
-                To enable live Google OAuth on Cloudflare Pages, add <code>GOOGLE_CLIENT_ID</code> and{" "}
-                <code>GOOGLE_CLIENT_SECRET</code> in Cloudflare Pages → Settings → Environment variables.
-              </div>
+              <div className="rounded-xl bg-sand-100 p-3 text-xs text-ink-700">{googleNotice}</div>
             )}
           </div>
 

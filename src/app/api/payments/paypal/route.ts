@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { ensureDatabaseReady } from "@/lib/db/client";
 import { capturePayPalOrder } from "@/lib/payments";
-import { logAudit } from "@/lib/db/queries";
+import { logAudit, getAutoReleaseDays } from "@/lib/db/queries";
 import { generateId } from "@/lib/utils";
 
 export const runtime = "edge";
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
       return NextResponse.redirect(new URL(`/${locale}/dashboard?payment=not_found`, url.origin));
     }
 
-    const autoReleaseAt = new Date(Date.now() + 14 * 86400_000).toISOString();
+    const autoReleaseAt = new Date(Date.now() + (await getAutoReleaseDays()) * 86400_000).toISOString();
     await db.batch([
       db
         .prepare(
