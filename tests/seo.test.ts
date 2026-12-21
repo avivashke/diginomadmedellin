@@ -157,23 +157,33 @@ describe("Sitemap and robots", () => {
 });
 
 describe("Answer-ready FAQs on service pages", () => {
-  const topSlugs = new Set(TOP_CATEGORIES);
-
   it("provides non-empty unique localized FAQs for every category", () => {
     for (const locale of LOCALES) {
       for (const category of SEED_CATEGORIES) {
         const name =
           locale === "he" ? category.name_he : locale === "es" ? category.name_es : category.name_en;
         const faqs = categoryFaqs(locale, category.slug, name, 2);
-        expect(faqs.length).toBeGreaterThanOrEqual(2);
-        if (topSlugs.has(category.slug)) expect(faqs.length).toBeGreaterThanOrEqual(3);
+        expect(faqs.length).toBeGreaterThanOrEqual(3);
+        expect(faqs.length).toBeLessThanOrEqual(4);
         expect(new Set(faqs.map((f) => f.q)).size).toBe(faqs.length);
+        // Curated answers must not depend on the generic count-based fallback.
+        expect(faqs.map((f) => f.a).join(" ")).not.toContain(`${name} in Medellín`);
         for (const faq of faqs) {
           expect(faq.q.length).toBeGreaterThan(10);
           expect(faq.a.length).toBeGreaterThan(80);
         }
       }
     }
+  });
+
+  it("keeps curated remaining-category answers specific and localized", () => {
+    expect(categoryFaqs("en", "spanish-tutors", "Spanish Schools & Tutors", 1).some((f) => f.a.includes("USD 180"))).toBe(true);
+    expect(categoryFaqs("en", "certified-translation", "Certified Translation", 1).some((f) => f.a.includes("USD 35"))).toBe(true);
+    expect(categoryFaqs("en", "airport-drivers", "Airport & Private Drivers", 1).some((f) => f.a.includes("USD 38"))).toBe(true);
+    expect(categoryFaqs("en", "health-dental", "Healthcare & Dental", 1).some((f) => f.a.includes("USD 65"))).toBe(true);
+    expect(categoryFaqs("en", "cleaning-housekeeping", "Cleaning & Housekeeping", 1).some((f) => f.a.includes("USD 55"))).toBe(true);
+    expect(categoryFaqs("he", "certified-translation", "תרגום נוטריוני ומוסמך", 1).map((f) => f.q).join(" ")).toContain("תרגום");
+    expect(categoryFaqs("es", "health-dental", "Salud y Odontología", 1).map((f) => f.q).join(" ")).toContain("EPS");
   });
 
   it("keeps curated top-category answers specific and localized", () => {

@@ -231,6 +231,226 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
       },
     ],
   },
+  "spanish-tutors": {
+    en: [
+      {
+        q: "How much do Spanish classes cost in Medellín?",
+        a: "Spanish schools and tutors on ColomBase list fixed USD prices on each profile: group immersion weeks start at USD 180 and private coaching packs start at USD 150. Payment stays in escrow until you confirm the classes are complete.",
+      },
+      {
+        q: "Can I study Spanish on a student visa in Medellín?",
+        a: "Yes. Licensed ETDH Spanish schools on ColomBase can issue enrollment documents for a Colombian student visa. Ask the school in your booking request how long the course must be and which documents they provide.",
+      },
+      {
+        q: "Are Spanish classes taught in English or only in Spanish?",
+        a: "Teachers are native Spanish speakers, and many schools work in English to explain grammar and logistics. Each provider profile lists the languages the school works in, the neighborhood and reviews from completed bookings.",
+      },
+    ],
+    es: [
+      {
+        q: "¿Cuánto cuestan las clases de español en Medellín?",
+        a: "Las escuelas y profesores de español en ColomBase publican precios fijos en USD en cada perfil: las semanas de inmersión grupal parten de USD 180 y los paquetes de clase privada parten de USD 150. El pago queda en escrow hasta que confirmes que las clases terminaron.",
+      },
+      {
+        q: "¿Puedo estudiar español con visa de estudiante en Medellín?",
+        a: "Sí. Las escuelas certificadas ETDH de ColomBase pueden emitir la carta de admisión para una visa de estudiante colombiana. Pregunta en tu solicitud cuánto dura el curso y qué documentos emite la escuela.",
+      },
+      {
+        q: "¿Las clases son en inglés o solo en español?",
+        a: "Los profesores son nativos de español y muchas escuelas atienden en inglés para explicar gramática y logística. Cada perfil indica los idiomas de la escuela, su barrio y reseñas de reservas completadas.",
+      },
+    ],
+    he: [
+      {
+        q: "כמה עולים שיעורי ספרדית במדיין?",
+        a: "בתי ספר ומורים לספרדית ב-ColomBase מפרסמים מחיר קבוע בדולר בכל פרופיל: שבוע מרוכז בקבוצה מתחיל ב-180 דולר וחבילת שיעורים פרטיים מתחילה ב-150 דולר. התשלום נשמר ב-Escrow עד לאישור סיום השיעורים.",
+      },
+      {
+        q: "אפשר ללמוד ספרדית עם ויזת סטודנט במדיין?",
+        a: "כן. בתי ספר מוסמכים (ETDH) ב-ColomBase יכולים להנפיק אישור לימודים לויזת סטודנט קולומביאנית. כדאי לשאול בבקשה כמה זמן נמשך הקורס ואילו מסמכים בית הספר מספק.",
+      },
+      {
+        q: "האם השיעורים באנגלית או רק בספרדית?",
+        a: "המורים דוברי ספרדית כשפת אם, ובתי ספר רבים עובדים באנגלית כדי להסביר דקדוק ולוגיסטיקה. כל פרופיל מציין את שפות בית הספר, את השכונה וביקורות מהזמנות שהושלמו.",
+      },
+    ],
+  },
+  "certified-translation": {
+    en: [
+      {
+        q: "How much does a certified Spanish translation cost in Medellín?",
+        a: "Sworn official translations on ColomBase start at USD 35 per page, with typical delivery in 24 to 48 hours. Each provider profile shows the price per page in USD before you book, and payment stays in escrow until the translation is delivered.",
+      },
+      {
+        q: "Which translations are accepted by Colombian Cancillería and notaries?",
+        a: "Cancillería, notaries and banks accept sworn translations signed and stamped by an official translator. Providers on ColomBase deliver stamped translations for visas, apostilles, bank letters and legal documents, and you can ask in the booking thread which format you need.",
+      },
+      {
+        q: "Can you translate Hebrew or other languages into Spanish?",
+        a: "Some providers on ColomBase cover Hebrew in addition to English and Spanish, and one agency covers 25+ languages. Filter the provider directory by language to see who works with your documents.",
+      },
+    ],
+    es: [
+      {
+        q: "¿Cuánto cuesta una traducción oficial en Medellín?",
+        a: "Las traducciones oficiales en ColomBase parten de USD 35 por página y suelen entregarse en 24 a 48 horas. Cada perfil muestra el precio por página en USD antes de reservar y el pago queda en escrow hasta que se entrega la traducción.",
+      },
+      {
+        q: "¿Qué traducciones aceptan la Cancillería y las notarías colombianas?",
+        a: "La Cancillería, las notarías y los bancos aceptan traducciones firmadas y selladas por un traductor oficial. Los prestadores de ColomBase entregan traducciones selladas para visas, apostillas, cartas bancarias y documentos legales; puedes preguntar en el hilo de la reserva qué formato necesitas.",
+      },
+      {
+        q: "¿Traducen hebreo u otros idiomas al español?",
+        a: "Algunos prestadores de ColomBase cubren hebreo además de inglés y español, y una agencia cubre más de 25 idiomas. Filtra el directorio por idioma para ver quién trabaja con tus documentos.",
+      },
+    ],
+    he: [
+      {
+        q: "כמה עולה תרגום מוסמך בספרדית במדיין?",
+        a: "תרגומים נוטריוניים מוסמכים ב-ColomBase מתחילים ב-35 דולר לעמוד, עם אספקה אופיינית תוך 24–48 שעות. כל פרופיל מציג את המחיר לעמוד בדולר לפני ההזמנה, והתשלום נשמר ב-Escrow עד למסירת התרגום.",
+      },
+      {
+        q: "אילו תרגומים מתקבלים ב-Cancillería ובנוטריונים בקולומביה?",
+        a: "Cancillería, נוטריונים ובנקים מקבלים תרגומים חתומים ומוחתמים על ידי מתרגם רשמי. בעלי המקצוע ב-ColomBase מספקים תרגומים מוחתמים לויזות, אפוסטילות, מכתבי בנק ומסמכים משפטיים, ואפשר לשאול בשיחת ההזמנה איזה פורמט נדרש.",
+      },
+      {
+        q: "מתרגמים מעברית או משפות אחרות לספרדית?",
+        a: "חלק מבעלי המקצוע ב-ColomBase מכסים עברית בנוסף לאנגלית וספרדית, וסוכנות אחת מכסה יותר מ-25 שפות. אפשר לסנן את המדריך לפי שפה כדי לראות מי עובד עם המסמכים שלכם.",
+      },
+    ],
+  },
+  "airport-drivers": {
+    en: [
+      {
+        q: "How much is a private airport transfer from Medellín (MDE)?",
+        a: "Private transfers from José María Córdova (MDE) airport start at USD 38 and take about 45 to 60 minutes to El Poblado, Laureles or Envigado. Each provider lists a fixed USD price before you book, and payment stays in escrow until the ride is complete.",
+      },
+      {
+        q: "Do drivers meet me at arrivals and track my flight?",
+        a: "Yes. Providers on ColomBase offer arrivals-hall meet and greet at MDE, flight tracking and 24/7 service. Confirm your flight number and pickup time in the booking thread before you pay, and the driver adjusts for delays.",
+      },
+      {
+        q: "Can I book a private driver for Guatapé or a full day?",
+        a: "Yes. Some providers offer hourly bilingual drivers and private day trips to Guatapé, Jardín and other Antioquia destinations. Send your route and number of passengers in the request to get a fixed USD quote.",
+      },
+    ],
+    es: [
+      {
+        q: "¿Cuánto cuesta un traslado privado desde el aeropuerto de Medellín (MDE)?",
+        a: "Los traslados privados desde el aeropuerto José María Córdova (MDE) parten de USD 38 y tardan entre 45 y 60 minutos hasta El Poblado, Laureles o Envigado. Cada prestador muestra un precio fijo en USD antes de reservar y el pago queda en escrow hasta terminar el viaje.",
+      },
+      {
+        q: "¿El conductor me espera en llegadas y monitorea mi vuelo?",
+        a: "Sí. Los prestadores de ColomBase ofrecen recibida en la sala de llegadas de MDE, seguimiento del vuelo y servicio 24/7. Confirma tu número de vuelo y la hora de recogida en el hilo de la reserva antes de pagar; el conductor ajusta por retrasos.",
+      },
+      {
+        q: "¿Puedo reservar un conductor privado para Guatapé o un día completo?",
+        a: "Sí. Algunos prestadores ofrecen conductor bilingüe por horas y viajes privados de un día a Guatapé, Jardín y otros destinos de Antioquia. Envía tu ruta y número de pasajeros en la solicitud para recibir una cotización fija en USD.",
+      },
+    ],
+    he: [
+      {
+        q: "כמה עולה הסעה פרטית משדה התעופה של מדיין (MDE)?",
+        a: "הסעות פרטיות משדה התעופה חוסה מריה קורדובה (MDE) מתחילות ב-38 דולר ואורכות כ-45 עד 60 דקות לאל פובלאדו, לאורלס או אנויגאדו. כל בעל מקצוע מציג מחיר קבוע בדולר לפני ההזמנה, והתשלום נשמר ב-Escrow עד לסיום הנסיעה.",
+      },
+      {
+        q: "האם הנהג מחכה באולם ההגעות ועוקב אחר הטיסה?",
+        a: "כן. בעלי המקצוע ב-ColomBase מציעים פגישה באולם ההגעות ב-MDE, מעקב טיסה ושירות 24/7. כדאי לאשר את מספר הטיסה ושעת האיסוף בשיחת ההזמנה לפני התשלום; הנהג מתאים את עצמו לעיכובים.",
+      },
+      {
+        q: "אפשר להזמין נהג פרטי לגואטפה או ליום שלם?",
+        a: "כן. חלק מבעלי המקצוע מציעים נהג דו-לשוני לפי שעה וטיולים פרטיים ליום שלם לגואטפה, חרדין ויעדים אחרים באנטיוקיה. שלחו את המסלול ומספר הנוסעים בבקשה כדי לקבל הצעת מחיר קבועה בדולר.",
+      },
+    ],
+  },
+  "health-dental": {
+    en: [
+      {
+        q: "How much does a dental checkup and cleaning cost in Medellín?",
+        a: "An English-speaking dental checkup with X-ray and ultrasonic cleaning starts at USD 65 on ColomBase, with specialist evaluations from USD 70. Each clinic lists its USD price on the profile, and payment stays in escrow until the appointment is delivered.",
+      },
+      {
+        q: "Do Medellín dentists and doctors speak English?",
+        a: "The clinics on ColomBase list the languages they work in, and many dental and medical teams work in English and Spanish. Filter the provider directory by language and check reviews from completed bookings before you book.",
+      },
+      {
+        q: "Can someone help me enroll in EPS health insurance as a foreigner?",
+        a: "Colombian EPS enrollment and private clinic navigation are part of the relocation category on ColomBase. If you need help choosing a plan or booking a bilingual doctor, send a request with your visa type and needs so the provider can confirm the steps and price.",
+      },
+    ],
+    es: [
+      {
+        q: "¿Cuánto cuesta un chequeo y limpieza dental en Medellín?",
+        a: "Un chequeo dental con rayos X y limpieza ultrasónica en ColomBase parte de USD 65, y la valoración con especialista parte de USD 70. Cada clínica publica su precio en USD en el perfil y el pago queda en escrow hasta que se entrega la cita.",
+      },
+      {
+        q: "¿Los dentistas y médicos de Medellín hablan inglés?",
+        a: "Las clínicas de ColomBase indican los idiomas en que atienden, y muchos equipos dentales y médicos trabajan en inglés y español. Filtra el directorio por idioma y revisa reseñas de reservas completadas antes de reservar.",
+      },
+      {
+        q: "¿Alguien me ayuda a afiliarme a una EPS siendo extranjero?",
+        a: "La afiliación a una EPS colombiana y la navegación de clínicas privadas hacen parte de la categoría de reubicación en ColomBase. Si necesitas ayuda para elegir plan o reservar un médico bilingüe, envía una solicitud con tu tipo de visa y tus necesidades para que el prestador confirme pasos y precio.",
+      },
+    ],
+    he: [
+      {
+        q: "כמה עולה בדיקת שיניים וניקוי במדיין?",
+        a: "בדיקת שיניים עם צילום רנטגן וניקוי אולטרסוני אצל רופא דובר אנגלית ב-ColomBase מתחילה ב-65 דולר, והערכה אצל מומחה מתחילה ב-70 דולר. כל מרפאה מפרסמת מחיר בדולר בפרופיל, והתשלום נשמר ב-Escrow עד למתן הטיפול.",
+      },
+      {
+        q: "האם רופאי שיניים ורופאים במדיין מדברים אנגלית?",
+        a: "המרפאות ב-ColomBase מפרטות באילו שפות הן עובדות, וצוותים רבים ברפואת שיניים וברפואה עובדים באנגלית ובספרדית. אפשר לסנן את המדריך לפי שפה ולבדוק ביקורות מהזמנות שהושלמו לפני ההזמנה.",
+      },
+      {
+        q: "יש עזרה בהרשמה ל-EPS כזר?",
+        a: "הרשמה ל-EPS קולומביאנית והתמצאות במרפאות פרטיות הן חלק מקטגוריית הרילוקיישן ב-ColomBase. אם אתם צריכים עזרה בבחירת תוכנית או בהזמנת רופא דו-לשוני, שלחו בקשה עם סוג הוויזה והצרכים שלכם כדי שבעל המקצוע יאשר את השלבים והמחיר.",
+      },
+    ],
+  },
+  "cleaning-housekeeping": {
+    en: [
+      {
+        q: "How much does apartment cleaning cost in Medellín?",
+        a: "A 4-hour standard apartment clean starts at USD 25 on ColomBase, and a move-in or deep clean starts at USD 55. Each provider lists fixed USD prices on the profile, and payment stays in escrow until you confirm the cleaning is complete.",
+      },
+      {
+        q: "Can I book a regular weekly cleaner in El Poblado or Laureles?",
+        a: "Yes. Cleaning providers on ColomBase cover El Poblado, Laureles, Envigado and Belén, and you can request a weekly, biweekly or one-time visit in the booking form. Confirm the hours and supplies in the booking thread before the visit.",
+      },
+      {
+        q: "What is included in a move-in deep clean?",
+        a: "A move-in or deep clean covers full sanitization of a furnished rental or new apartment: kitchen, bathrooms, floors, windows and bedrooms, usually over 6 to 8 hours. Describe the apartment size and any special items in your request so the provider confirms the exact price.",
+      },
+    ],
+    es: [
+      {
+        q: "¿Cuánto cuesta la limpieza de apartamento en Medellín?",
+        a: "Una limpieza estándar de 4 horas en ColomBase parte de USD 25 y una limpieza de mudanza o profunda parte de USD 55. Cada prestador publica precios fijos en USD en su perfil y el pago queda en escrow hasta que confirmes que la limpieza terminó.",
+      },
+      {
+        q: "¿Puedo reservar una limpieza semanal en El Poblado o Laureles?",
+        a: "Sí. Los prestadores de limpieza de ColomBase cubren El Poblado, Laureles, Envigado y Belén, y puedes pedir servicio semanal, quincenal o único en el formulario de reserva. Confirma las horas y los insumos en el hilo de la reserva antes de la visita.",
+      },
+      {
+        q: "¿Qué incluye una limpieza profunda de mudanza?",
+        a: "La limpieza de mudanza o profunda incluye sanitización completa de un apartamento amoblado o nuevo: cocina, baños, pisos, ventanas y habitaciones, normalmente en 6 a 8 horas. Describe el tamaño del apartamento y elementos especiales en la solicitud para que el prestador confirme el precio exacto.",
+      },
+    ],
+    he: [
+      {
+        q: "כמה עולה ניקיון דירה במדיין?",
+        a: "ניקיון דירה סטנדרטי לארבע שעות ב-ColomBase מתחיל ב-25 דולר, וניקיון כניסה או ניקיון עמוק מתחיל ב-55 דולר. כל בעל מקצוע מפרסם מחיר קבוע בדולר בפרופיל, והתשלום נשמר ב-Escrow עד לאישור סיום הניקיון.",
+      },
+      {
+        q: "אפשר להזמין מנקה קבועה שבועית באל פובלאדו או לאורלס?",
+        a: "כן. ספקי הניקיון ב-ColomBase מכסים את אל פובלאדו, לאורלס, אנויגאדו ובלן, ואפשר לבקש ביקור שבועי, דו-שבועי או חד-פעמי בטופס ההזמנה. כדאי לאשר את מספר השעות וחומרי הניקוי בשיחת ההזמנה לפני הביקור.",
+      },
+      {
+        q: "מה כולל ניקיון עמוק לפני כניסה לדירה?",
+        a: "ניקיון כניסה או ניקיון עמוק כולל חיטוי מלא של דירה מרוהטת או דירה חדשה: מטבח, חדרי אמבטיה, רצפות, חלונות וחדרי שינה, בדרך כלל 6 עד 8 שעות. כדאי לתאר את גודל הדירה ופריטים מיוחדים בבקשה כדי שבעל המקצוע יאשר את המחיר המדויק.",
+      },
+    ],
+  },
 };
 
 const BUNDLE_FAQS: ServiceFaqSet = {

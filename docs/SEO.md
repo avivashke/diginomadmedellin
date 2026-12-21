@@ -31,10 +31,9 @@ cannot create duplicate-content noise.
 - **Answer-first summary block** on the home page: one quotable paragraph plus a
   facts card (provider count, categories, 12% fee, 14-day release) — the shape
   AI Overviews and ChatGPT Search prefer to cite.
-- **Top service pages** (the five main category pages and the bundles page)
-  carry visible answer-first FAQs in en/es/he, mirrored as `FAQPage` JSON-LD
-  (`src/content/service-faq.ts`). The remaining categories get localized
-  count-based FAQs from the same module.
+- **All 10 category pages and the bundles page** carry visible answer-first
+  curated FAQs in en/es/he (3 per category, 4 on bundles), mirrored as
+  `FAQPage` JSON-LD (`src/content/service-faq.ts`). Prices match the seed data.
 - **Category and city pages** carry a plain-language localized summary sentence
   with counts, neighborhoods and language coverage.
 - **Breadcrumbs** are rendered visibly *and* as `BreadcrumbList` JSON-LD on
@@ -87,8 +86,9 @@ cannot create duplicate-content noise.
 - No editorial blog/guides hub — the highest-leverage next SEO investment
   ("Digital Nomad Visa Colombia requirements 2026", "El Poblado vs Laureles",
   "183-day tax rule", "opening a Colombian bank account as a foreigner").
-- FAQ content covers the five main categories plus bundles; the other five
-  categories use a short count-based fallback until curated answers are written.
+- FAQ content is curated for all 10 categories plus bundles. The generic
+  count-based fallback in `src/content/service-faq.ts` stays for future
+  categories added to the database before curated answers exist.
 - No provider photography, so no `ImageObject` per profile beyond the brand OG
   image.
 - No `sameAs` social profiles yet — add once the Instagram/TikTok accounts exist.
