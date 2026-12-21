@@ -8,7 +8,10 @@ Legend:
 - **Verify after** = Buffy can check it from the repo or with read-only commands once Aviv does the step.
 - Secret **names** only. Never paste secret values in chat or commits.
 
-Current branch: `feat/escrow-cron-google-oauth-seo` (`efb1b15`), pushed to origin.
+Current branch: `feat/escrow-cron-google-oauth-seo` (`250a567`), 11 commits ahead of origin, 0 behind.
+`origin/main` is at `605cc97` (PR13) and is merged into this branch.
+`migrations/0003_leads.sql` and `0004_notification_queue.sql` are in the repo;
+`0002` is a no-op and `0001` creates `providers.website_url` (commit `bf477b2`).
 Second local line: Antigravity `main` (`e283747`) is not in this clone and not on origin. Merge is blocked until it is available.
 See `docs/REVENUE_CHECKLIST.md` section 0 for the branch state, overlap risks, and integration order.
 
