@@ -136,10 +136,12 @@ export default async function ProviderProfilePage({
                     <Calendar className="h-3.5 w-3.5 text-ink-500" />
                     {provider.availability_note}
                   </span>
-                  <span className="inline-flex items-center gap-1 font-semibold text-amber-800">
-                    <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
-                    {provider.rating_avg.toFixed(1)} ({provider.review_count} reviews)
-                  </span>
+                  {provider.review_count > 0 && (
+                    <span className="inline-flex items-center gap-1 font-semibold text-amber-800">
+                      <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                      {provider.rating_avg.toFixed(1)} ({provider.review_count} reviews)
+                    </span>
+                  )}
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-1.5">

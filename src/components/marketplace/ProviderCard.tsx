@@ -44,11 +44,15 @@ export function ProviderCard({
               <p className="text-xs text-ink-500">{categoryName}</p>
             </div>
           </div>
-          <div className="flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
-            <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
-            <span>{provider.rating_avg.toFixed(1)}</span>
-            <span className="font-normal text-ink-500">({provider.review_count})</span>
-          </div>
+          {provider.review_count > 0 ? (
+            <div className="flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
+              <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+              <span>{provider.rating_avg.toFixed(1)}</span>
+              <span className="font-normal text-ink-500">({provider.review_count})</span>
+            </div>
+          ) : (
+            <Badge variant="emerald">{dict.search.verified}</Badge>
+          )}
         </div>
 
         <p className="mt-3 line-clamp-2 text-sm text-ink-700">{provider.headline}</p>

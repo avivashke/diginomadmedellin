@@ -183,3 +183,21 @@ export interface ProviderDocumentRow {
   status: "pending" | "verified" | "rejected";
   uploaded_at: string;
 }
+
+export interface LeadInquiryRow {
+  id: string;
+  full_name: string;
+  email: string;
+  whatsapp_phone: string | null;
+  provider_id: string | null;
+  provider_name?: string | null;
+  service_id: string | null;
+  bundle_id: string | null;
+  inquiry_type: "quote" | "booking" | "bundle";
+  title: string;
+  notes: string;
+  preferred_date: string | null;
+  locale: string;
+  status: "new" | "contacted" | "quoted" | "converted" | "closed";
+  created_at: string;
+}
