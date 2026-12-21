@@ -17,8 +17,25 @@ Neither line is pushed. Do not merge, push, or deploy until Aviv approves (A10).
 
 | Line | Branch | Commit | Ahead of `247b3f0` | Notes |
 | --- | --- | --- | --- | --- |
-| Buffy | `feat/escrow-cron-google-oauth-seo` | `596338d` | 8 commits | In this clone. Escrow cron, Google OAuth, curated FAQs, SEO pass, docs. |
+| Buffy | `feat/escrow-cron-google-oauth-seo` | `efb1b15` | 13 commits | In this clone. Escrow cron, Google OAuth, curated FAQs, SEO pass, docs, payment wording, `colombase` project name. Pushed to origin on 21 Dec 2026. |
 | Antigravity | `main` (local copy) | `e283747` | 1 commit | Not in this clone. `/api/bookings` 401 fix, zero-review guards, `migrations/0003_leads.sql`, SEO/canonical/`llms.txt` edits. |
+
+### Integration status (21 Dec 2026)
+
+- A1: closed. Cloudflare Pages project `colombase` exists; `package.json`, CI default, and `docs/DEPLOYMENT.md` now use `colombase`.
+- A2: remaining (Aviv). `colombase.co` is not in the Cloudflare zone list. No domain was bought. The site stays on `colombase.pages.dev`.
+- A3: closed for now. Live canonical is `https://colombase.pages.dev/en`. Set `NEXT_PUBLIC_APP_URL` to `https://colombase.co` only after A2.
+- A4: closed. Live `/api/health` shows `database: cloudflare-d1`. D1 `nomadhub-db` ID matches `wrangler.toml`. Migrations `0001`, `0002` applied.
+- A5: partial. Pages secret names present: `SESSION_SECRET`, `NEXT_PUBLIC_APP_URL`, `ADMIN_EMAIL`, `ADMIN_SETUP_CODE`, `EMAIL_FROM`, `CRON_SECRET`. Missing: `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_ENV`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, verification tokens.
+- A6: remaining. No Google Cloud access here. Add redirects for `https://colombase.pages.dev/api/auth/google/callback` and `http://localhost:3000/api/auth/google/callback`, then set the Google key names.
+- A7: partial. Pages `CRON_SECRET` is set. Worker `colombase-escrow-cron` is not deployed and has no secret yet.
+- A8: remaining. Stay `direct_quote` / PayPal sandbox until Aviv gives specific approval.
+- A9: remaining. Legal review needs Aviv and a Colombian lawyer.
+- A10: partial. Feature branch pushed. Antigravity `e283747` is not on origin or in this clone, so its line cannot be pushed or merged yet. CI `verify` has not run (workflow runs on PR to `main` or push to `main`).
+- A11: remaining. PayPal merchant onboarding is Aviv-only.
+- A12: remaining. No `RESEND_API_KEY` exists on the Pages project.
+- A13: remaining. Provider outreach and commission need Aviv approval.
+- A14: remaining. `0003_leads.sql` is not in this clone and was not applied to remote D1.
 
 Status words used below:
 - **Done locally** = changed on a branch; not pushed, not deployed.
@@ -55,9 +72,9 @@ Recommended integration order (Aviv approves A10 first):
 
 | # | Decision | Recommended default | Why this default |
 | --- | --- | --- | --- |
-| A1 | Cloudflare Pages project name | `colombase` | Matches the brand, the domain `colombase.co`, and `docs/DEPLOY.md`. Update `package.json` (`pages:deploy`) and `.github/workflows/ci.yml` to use it. Today they say `nomadhub-colombia`; pick one name and use it everywhere. |
+| A1 | Cloudflare Pages project name | `colombase` | Closed 21 Dec 2026. Matches the brand, `docs/DEPLOY.md`, and the existing Pages project `colombase`. `package.json` (`pages:deploy`) and `.github/workflows/ci.yml` now use it. |
 | A2 | Domain and DNS | Use `colombase.co` with `www.colombase.co` in the same Cloudflare account as the Pages project. | DNS is simplest when the zone and Pages live in one account. Canonicals and sitemap already fall back to `https://colombase.co`. |
-| A3 | `NEXT_PUBLIC_APP_URL` | `https://colombase.co` (set for build **and** runtime). | All canonical URLs, `hreflang`, OG tags, sitemap, robots, and JSON-LD are generated at build time from this value. Set it before the build, not after. |
+| A3 | `NEXT_PUBLIC_APP_URL` | `https://colombase.pages.dev` for now; `https://colombase.co` after A2 (set for build **and** runtime). | All canonical URLs, `hreflang`, OG tags, sitemap, robots, and JSON-LD are generated at build time from this value. Set it before the build, not after. Live canonical is `https://colombase.pages.dev/en`. |
 | A4 | D1 binding | Pages binding variable `DB` → database `nomadhub-db` (same database as `wrangler.toml`). | The code already reads `env.DB`. The name `nomadhub-db` is internal; renaming the DB is not needed for launch. |
 | A5 | Production secret names | `SESSION_SECRET`, `NEXT_PUBLIC_APP_URL`, `ADMIN_EMAIL`, `ADMIN_SETUP_CODE`, `CRON_SECRET`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_ENV` (`sandbox` first), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. Optional later: `RESEND_API_KEY`, `EMAIL_FROM`, `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`. | `SESSION_SECRET` is required or production requests fail. Do **not** set `ALLOW_DEMO_AUTH_LINKS=true`. The admin claim flow needs an admin profile for `ADMIN_EMAIL`: set `ALLOW_ADMIN_BOOTSTRAP=true` for one `/api/health` request, then remove it after the one-time claim. |
 | A6 | Google OAuth redirect | Redirect URI `https://colombase.co/api/auth/google/callback`; JS origin `https://colombase.co`. Add the `pages.dev` callback only if needed for previews. Local host stays `http://localhost:3000`. | Matches the callback route in code. Without this, Google login fails in production. |

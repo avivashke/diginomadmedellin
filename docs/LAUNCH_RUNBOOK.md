@@ -8,8 +8,8 @@ Legend:
 - **Verify after** = Buffy can check it from the repo or with read-only commands once Aviv does the step.
 - Secret **names** only. Never paste secret values in chat or commits.
 
-Current branch: `feat/escrow-cron-google-oauth-seo` (`596338d`).
-Second local line: Antigravity `main` (`e283747`, not in this clone).
+Current branch: `feat/escrow-cron-google-oauth-seo` (`efb1b15`), pushed to origin.
+Second local line: Antigravity `main` (`e283747`) is not in this clone and not on origin. Merge is blocked until it is available.
 See `docs/REVENUE_CHECKLIST.md` section 0 for the branch state, overlap risks, and integration order.
 
 ---
@@ -19,10 +19,7 @@ See `docs/REVENUE_CHECKLIST.md` section 0 for the branch state, overlap risks, a
 1. Aviv approves a push of both local lines: first Antigravity `main` (`e283747`), then `feat/escrow-cron-google-oauth-seo` (`596338d`).
 2. Merge `main` into the feature branch, resolve conflicts in the shared SEO, `llms.txt`, and bookings files, and pick one canonical host. Then open a PR to `main` or fast-forward `main`.
 3. CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests, and `npm run pages:build` on Ubuntu. It must pass before deploy.
-4. Confirm the Cloudflare Pages project name. Files disagree today:
-   - `docs/DEPLOY.md` says `colombase`.
-   - `package.json` (`pages:deploy`) and `.github/workflows/ci.yml` default to `nomadhub-colombia`.
-   - Pick one name and use it in every step below.
+4. Cloudflare Pages project name is `colombase` (A1 closed). `docs/DEPLOY.md`, `package.json` (`pages:deploy`), and `.github/workflows/ci.yml` all use `colombase` now.
 5. Confirm the GitHub repo secrets and variables that CI deploy reads:
    - Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
    - Variables: `CLOUDFLARE_PAGES_PROJECT`, `CLOUDFLARE_D1_DATABASE_NAME`.
