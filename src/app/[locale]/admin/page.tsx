@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ensureDatabaseReady } from "@/lib/db/client";
 import { requireRole } from "@/lib/auth/session";
 import { getCommissionRateBps, listBundles, listCategories } from "@/lib/db/queries";
-import type { BookingRow, ProviderDocumentRow, ProviderRow } from "@/lib/db/types";
+import type { BookingRow, LeadInquiryRow, ProviderDocumentRow, ProviderRow } from "@/lib/db/types";
 import { AdminDashboardClient, type AdminProviderItem } from "@/components/admin/AdminDashboardClient";
 import { Badge, Card } from "@/components/ui/primitives";
 import { formatDate, formatUsd } from "@/lib/utils";
@@ -22,6 +22,7 @@ export default async function AdminPage({
     providersRes,
     docsRes,
     bookingsRes,
+    leadsRes,
     usersCount,
     bundles,
     categories,
@@ -44,6 +45,15 @@ export default async function AdminPage({
          LIMIT 25`
       )
       .all<BookingRow & { customer_name: string; provider_name: string | null }>(),
+    db
+      .prepare(
+        `SELECT l.*, p.display_name AS provider_name
+         FROM lead_inquiries l
+         LEFT JOIN providers p ON p.id = l.provider_id
+         ORDER BY l.created_at DESC
+         LIMIT 50`
+      )
+      .all<LeadInquiryRow>(),
     db.prepare("SELECT COUNT(*) as c FROM profiles WHERE deleted_at IS NULL").first<{ c: number }>(),
     listBundles(false),
     listCategories(),
@@ -66,6 +76,7 @@ export default async function AdminPage({
   }));
 
   const bookings = bookingsRes.results ?? [];
+  const leads = leadsRes.results ?? [];
   const gmvCents = bookings
     .filter((b) => b.escrow_status === "held" || b.escrow_status === "released")
     .reduce((sum, b) => sum + b.amount_cents, 0);
@@ -155,6 +166,50 @@ export default async function AdminPage({
             </tbody>
           </table>
         </div>
+      </Card>
+
+      {/* Lead Inquiries Inbox */}
+      <Card className="mt-8 p-6">
+        <h2 className="font-display text-xl font-bold text-ink-900">
+          Lead Inquiries Inbox ({leads.length})
+        </h2>
+        {leads.length === 0 ? (
+          <p className="mt-3 text-xs text-ink-500">No guest lead inquiries yet.</p>
+        ) : (
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-start text-xs">
+              <thead>
+                <tr className="border-b border-sand-200 text-ink-500">
+                  <th className="py-2 text-start">Request</th>
+                  <th className="py-2 text-start">Contact</th>
+                  <th className="py-2 text-start">Provider</th>
+                  <th className="py-2 text-start">Status</th>
+                  <th className="py-2 text-end">Created</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-sand-200">
+                {leads.map((lead) => (
+                  <tr key={lead.id}>
+                    <td className="py-2.5 font-medium text-ink-900">
+                      <div>{lead.title}</div>
+                      <div className="line-clamp-1 font-normal text-ink-500">{lead.notes}</div>
+                    </td>
+                    <td className="py-2.5 text-ink-600">
+                      <div>{lead.full_name}</div>
+                      <div className="text-ink-400">
+                        {lead.email}
+                        {lead.whatsapp_phone ? ` · ${lead.whatsapp_phone}` : ""}
+                      </div>
+                    </td>
+                    <td className="py-2.5 text-ink-600">{lead.provider_name ?? "Concierge"}</td>
+                    <td className="py-2.5">{lead.status}</td>
+                    <td className="py-2.5 text-end text-ink-400">{formatDate(lead.created_at, locale)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Card>
 
       {/* Audit Log */}

@@ -1,12 +1,37 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getCurrentUser } from "@/lib/auth/session";
 import { ensureDatabaseReady } from "@/lib/db/client";
 import { logAudit } from "@/lib/db/queries";
+import type { LeadInquiryRow } from "@/lib/db/types";
 import { getAppBaseUrl, notifyAdminLead, sendNotificationEmail } from "@/lib/notifications";
 import { enforceApiRateLimit, isSameOriginRequest } from "@/lib/security/csrf";
 import { formatUsd, generateId } from "@/lib/utils";
 
 export const runtime = "edge";
+
+export async function GET() {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  }
+  if (user.role !== "admin") {
+    return NextResponse.json({ error: "Admin access required." }, { status: 403 });
+  }
+
+  const db = await ensureDatabaseReady();
+  const rows = await db
+    .prepare(
+      `SELECT l.*, p.display_name AS provider_name
+       FROM lead_inquiries l
+       LEFT JOIN providers p ON p.id = l.provider_id
+       ORDER BY l.created_at DESC
+       LIMIT 50`
+    )
+    .all<LeadInquiryRow>();
+
+  return NextResponse.json({ leads: rows.results ?? [] });
+}
 
 const leadSchema = z.object({
   fullName: z.string().min(2).max(100),
