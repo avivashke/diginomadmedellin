@@ -20,6 +20,33 @@ const createBookingSchema = z.object({
   locale: z.enum(["en", "es", "he"]).optional().default("he"),
 });
 
+export async function GET() {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  }
+
+  const db = await ensureDatabaseReady();
+  const rows =
+    user.role === "admin"
+      ? await db
+          .prepare("SELECT id, title, booking_type, status, amount_cents, created_at FROM bookings ORDER BY created_at DESC LIMIT 50")
+          .all()
+      : await db
+          .prepare(
+            `SELECT b.id, b.title, b.booking_type, b.status, b.amount_cents, b.created_at
+             FROM bookings b
+             LEFT JOIN providers p ON p.id = b.provider_id
+             WHERE b.customer_id = ? OR p.user_id = ?
+             ORDER BY b.created_at DESC
+             LIMIT 50`
+          )
+          .bind(user.id, user.id)
+          .all();
+
+  return NextResponse.json({ bookings: rows.results ?? [] });
+}
+
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Please log in to submit a request." }, { status: 401 });

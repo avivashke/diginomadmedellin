@@ -175,6 +175,14 @@ const SCHEMA_STATEMENTS = [
     status TEXT NOT NULL DEFAULT 'dry_run' CHECK (status IN ('dry_run','queued','sent','failed')),
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
+  `CREATE TABLE IF NOT EXISTS lead_inquiries (
+    id TEXT PRIMARY KEY, full_name TEXT NOT NULL, email TEXT NOT NULL, whatsapp_phone TEXT,
+    provider_id TEXT REFERENCES providers(id), service_id TEXT REFERENCES services(id),
+    bundle_id TEXT REFERENCES bundles(id), inquiry_type TEXT NOT NULL DEFAULT 'quote',
+    title TEXT NOT NULL, notes TEXT NOT NULL, preferred_date TEXT,
+    locale TEXT NOT NULL DEFAULT 'en', status TEXT NOT NULL DEFAULT 'new',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
 ];
 
 let bootstrapped = false;

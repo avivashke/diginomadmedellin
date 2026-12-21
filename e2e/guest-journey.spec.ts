@@ -43,12 +43,14 @@ test.describe.configure({ timeout: 120_000 });
 
 async function retryClick(locator: Locator, expectChange: () => Promise<void>, attempts = 6) {
   for (let i = 0; i < attempts; i += 1) {
-    await locator.click();
     try {
+      // Short click timeout: if the page already moved on, retry instead of
+      // waiting for the locator until the whole test times out.
+      await locator.click({ timeout: 8_000 });
       await expectChange();
       return;
     } catch {
-      // Click landed before hydration or the change was slow; try again.
+      // Click landed before hydration, or the change was slow; try again.
     }
   }
   await expectChange();

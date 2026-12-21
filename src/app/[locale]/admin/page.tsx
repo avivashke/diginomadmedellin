@@ -2,7 +2,13 @@ import Link from "next/link";
 import { ensureDatabaseReady } from "@/lib/db/client";
 import { requireRole } from "@/lib/auth/session";
 import { getCommissionRateBps, listBundles, listCategories } from "@/lib/db/queries";
-import type { BookingRow, ProviderDocumentRow, ProviderRow } from "@/lib/db/types";
+import type {
+  BookingRow,
+  LeadInquiryRow,
+  NotificationQueueRow,
+  ProviderDocumentRow,
+  ProviderRow,
+} from "@/lib/db/types";
 import { AdminDashboardClient, type AdminProviderItem } from "@/components/admin/AdminDashboardClient";
 import { Badge, Card } from "@/components/ui/primitives";
 import { formatDate, formatUsd } from "@/lib/utils";
@@ -22,6 +28,8 @@ export default async function AdminPage({
     providersRes,
     docsRes,
     bookingsRes,
+    leadsRes,
+    notificationsRes,
     usersCount,
     bundles,
     categories,
@@ -44,6 +52,26 @@ export default async function AdminPage({
          LIMIT 25`
       )
       .all<BookingRow & { customer_name: string; provider_name: string | null }>(),
+    db
+      .prepare(
+        `SELECT l.*, p.display_name AS provider_name
+         FROM lead_inquiries l
+         LEFT JOIN providers p ON p.id = l.provider_id
+         ORDER BY l.created_at DESC
+         LIMIT 50`
+      )
+      .all<LeadInquiryRow>(),
+    db
+      .prepare(
+        `SELECT q.*, b.title AS booking_title, b.status AS booking_status,
+                b.escrow_status AS booking_escrow_status
+         FROM notification_queue q
+         LEFT JOIN bookings b ON b.id = q.booking_id
+         WHERE q.status = 'dry_run'
+         ORDER BY q.created_at DESC
+         LIMIT 50`
+      )
+      .all<NotificationQueueRow>(),
     db.prepare("SELECT COUNT(*) as c FROM profiles WHERE deleted_at IS NULL").first<{ c: number }>(),
     listBundles(false),
     listCategories(),
@@ -66,6 +94,8 @@ export default async function AdminPage({
   }));
 
   const bookings = bookingsRes.results ?? [];
+  const leads = leadsRes.results ?? [];
+  const dryRunNotifications = notificationsRes.results ?? [];
   const gmvCents = bookings
     .filter((b) => b.escrow_status === "held" || b.escrow_status === "released")
     .reduce((sum, b) => sum + b.amount_cents, 0);
@@ -155,6 +185,101 @@ export default async function AdminPage({
             </tbody>
           </table>
         </div>
+      </Card>
+
+      {/* Lead Inquiries Inbox */}
+      <Card className="mt-8 p-6">
+        <h2 className="font-display text-xl font-bold text-ink-900">
+          Lead Inquiries Inbox ({leads.length})
+        </h2>
+        {leads.length === 0 ? (
+          <p className="mt-3 text-xs text-ink-500">No guest lead inquiries yet.</p>
+        ) : (
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-start text-xs">
+              <thead>
+                <tr className="border-b border-sand-200 text-ink-500">
+                  <th className="py-2 text-start">Request</th>
+                  <th className="py-2 text-start">Contact</th>
+                  <th className="py-2 text-start">Provider</th>
+                  <th className="py-2 text-start">Status</th>
+                  <th className="py-2 text-end">Created</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-sand-200">
+                {leads.map((lead) => (
+                  <tr key={lead.id}>
+                    <td className="py-2.5 font-medium text-ink-900">
+                      <div>{lead.title}</div>
+                      <div className="line-clamp-1 font-normal text-ink-500">{lead.notes}</div>
+                    </td>
+                    <td className="py-2.5 text-ink-600">
+                      <div>{lead.full_name}</div>
+                      <div className="text-ink-400">
+                        {lead.email}
+                        {lead.whatsapp_phone ? ` · ${lead.whatsapp_phone}` : ""}
+                      </div>
+                    </td>
+                    <td className="py-2.5 text-ink-600">{lead.provider_name ?? "Concierge"}</td>
+                    <td className="py-2.5">{lead.status}</td>
+                    <td className="py-2.5 text-end text-ink-400">{formatDate(lead.created_at, locale)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      {/* Dry-Run Notification Queue (read-only) */}
+      <Card className="mt-8 p-6">
+        <h2 className="font-display text-xl font-bold text-ink-900">
+          Dry-Run Notification Queue ({dryRunNotifications.length})
+        </h2>
+        <p className="mt-2 text-xs text-ink-500">
+          Read-only. These messages were rendered and saved, but not sent. No email or WhatsApp message goes out from this page.
+        </p>
+        {dryRunNotifications.length === 0 ? (
+          <p className="mt-3 text-xs text-ink-500">No dry-run notifications yet.</p>
+        ) : (
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-start text-xs">
+              <thead>
+                <tr className="border-b border-sand-200 text-ink-500">
+                  <th className="py-2 text-start">Subject</th>
+                  <th className="py-2 text-start">Booking</th>
+                  <th className="py-2 text-start">Recipient</th>
+                  <th className="py-2 text-start">Status</th>
+                  <th className="py-2 text-end">Created</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-sand-200">
+                {dryRunNotifications.map((n) => (
+                  <tr key={n.id}>
+                    <td className="py-2.5 font-medium text-ink-900">
+                      <div>{n.subject}</div>
+                      <div className="text-ink-400">{n.template_key}</div>
+                    </td>
+                    <td className="py-2.5 text-ink-600">
+                      <Link href={`/${locale}/bookings/${n.booking_id}`} className="font-semibold text-terracotta-600 hover:underline">
+                        {n.booking_title ?? n.booking_id}
+                      </Link>
+                      <div className="text-ink-400">
+                        {n.booking_status ?? "unknown"} / {n.booking_escrow_status ?? "unknown"}
+                      </div>
+                    </td>
+                    <td className="py-2.5 text-ink-600">
+                      <div>{n.recipient_role}</div>
+                      <div className="text-ink-400">{n.recipient_email ?? "No email"}</div>
+                    </td>
+                    <td className="py-2.5">{n.status}</td>
+                    <td className="py-2.5 text-end text-ink-400">{formatDate(n.created_at, locale)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Card>
 
       {/* Audit Log */}
