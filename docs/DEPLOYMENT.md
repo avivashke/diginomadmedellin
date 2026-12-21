@@ -29,9 +29,10 @@ This project runs **100% on Cloudflare Pages + Cloudflare D1** (zero Supabase, z
 4. **Set Environment Variables**
    - **Settings → Environment variables**:
      - `SESSION_SECRET` = any 32+ char random string (`openssl rand -hex 32`)
-     - `NEXT_PUBLIC_APP_URL` = your Cloudflare Pages URL (e.g. `https://nomadhub-colombia.pages.dev`)
+     - `NEXT_PUBLIC_APP_URL` = your Cloudflare Pages URL (e.g. `https://colombase.pages.dev`)
      - `ADMIN_EMAIL` = your real email (auto-seeded as admin)
-     - Optional: `STRIPE_SECRET_KEY`, `RESEND_API_KEY`, `OPENAI_API_KEY`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`
+     - Optional: `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_ENV` (default `sandbox`), `RESEND_API_KEY`, `EMAIL_FROM`, `OPENAI_API_KEY`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`
+     - Payments: PayPal checkout when both `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` are set; otherwise `direct_quote` mode (free quote requests, no real money moves). Mock payments are disabled. Do not set `STRIPE_SECRET_KEY` for payments (Stripe Connect is legacy and not wired to checkout).
 
 5. **Redeploy & Verify**
    - Trigger a deployment (or push to `main`).
