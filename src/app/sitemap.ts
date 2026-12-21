@@ -11,7 +11,6 @@ type Entry = MetadataRoute.Sitemap[number];
  */
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl();
-  const lastModified = new Date();
   const entries: Entry[] = [];
 
   const alternates = (path: string) => {
@@ -29,7 +28,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ) => {
     entries.push({
       url: `${base}/${locale}${path}`,
-      lastModified,
       changeFrequency,
       priority,
       alternates: { languages: alternates(path) },
@@ -56,6 +54,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
     push("/legal/terms", locale, "yearly", 0.2);
     push("/legal/privacy", locale, "yearly", 0.2);
+    push("/legal/accessibility", locale, "yearly", 0.2);
+    push("/legal/cancel", locale, "yearly", 0.2);
   }
 
   return entries;

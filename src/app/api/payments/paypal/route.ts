@@ -1,56 +1,116 @@
 import { NextResponse } from "next/server";
 import { ensureDatabaseReady } from "@/lib/db/client";
+import { getCurrentUser } from "@/lib/auth/session";
 import { capturePayPalOrder } from "@/lib/payments";
-import { logAudit } from "@/lib/db/queries";
+import { logAudit, getAutoReleaseDays } from "@/lib/db/queries";
 import { generateId } from "@/lib/utils";
 
 export const runtime = "edge";
+
+type SafeLocale = "en" | "es" | "he";
+
+function safeLocale(value: string | null): SafeLocale {
+  return value === "en" || value === "es" || value === "he" ? value : "en";
+}
 
 // PayPal Checkout return callback: captures approved order and marks booking escrow as held
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const orderId = url.searchParams.get("token");
   const bookingId = url.searchParams.get("bookingId");
-  const locale = url.searchParams.get("locale") ?? "he";
+  const locale = safeLocale(url.searchParams.get("locale"));
 
   if (!orderId || !bookingId) {
     return NextResponse.redirect(new URL(`/${locale}/dashboard?payment=invalid`, url.origin));
   }
 
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.redirect(
+      new URL(`/${locale}/auth/login?next=/${locale}/bookings/${encodeURIComponent(bookingId)}`, url.origin)
+    );
+  }
+
   try {
-    const capture = await capturePayPalOrder(orderId);
     const db = await ensureDatabaseReady();
     const booking = await db
       .prepare("SELECT * FROM bookings WHERE id = ?")
       .bind(bookingId)
-      .first<{ id: string; customer_id: string; amount_cents: number; platform_fee_cents: number }>();
+      .first<{
+        id: string;
+        customer_id: string;
+        status: string;
+        escrow_status: string;
+        amount_cents: number;
+        platform_fee_cents: number;
+      }>();
 
     if (!booking) {
       return NextResponse.redirect(new URL(`/${locale}/dashboard?payment=not_found`, url.origin));
     }
 
-    const autoReleaseAt = new Date(Date.now() + 14 * 86400_000).toISOString();
-    await db.batch([
-      db
+    if (booking.customer_id !== user.id && user.role !== "admin") {
+      return NextResponse.redirect(new URL(`/${locale}/dashboard?payment=forbidden`, url.origin));
+    }
+
+    // A repeated callback (browser refresh or double submit) must not capture again.
+    if (booking.escrow_status !== "unpaid") {
+      return NextResponse.redirect(new URL(`/${locale}/bookings/${booking.id}?paid=1`, url.origin));
+    }
+    if (booking.status === "cancelled" || booking.status === "completed") {
+      return NextResponse.redirect(
+        new URL(`/${locale}/bookings/${booking.id}?payment=unavailable`, url.origin)
+      );
+    }
+
+    const previousStatus = booking.status;
+    // Claim the booking before calling PayPal so two callbacks cannot both capture.
+    const autoReleaseAt = new Date(Date.now() + (await getAutoReleaseDays()) * 86400_000).toISOString();
+    const claim = await db
+      .prepare(
+        `UPDATE bookings
+         SET status = 'confirmed', escrow_status = 'held', auto_release_at = ?, updated_at = datetime('now')
+         WHERE id = ? AND escrow_status = 'unpaid' AND status NOT IN ('cancelled', 'completed')`
+      )
+      .bind(autoReleaseAt, booking.id)
+      .run();
+    const claimResult = claim as { meta?: { changes?: number } } | undefined;
+    if (claimResult?.meta && claimResult.meta.changes === 0) {
+      return NextResponse.redirect(new URL(`/${locale}/bookings/${booking.id}?paid=1`, url.origin));
+    }
+
+    let capture: { captureId: string; status: string };
+    try {
+      capture = await capturePayPalOrder(orderId);
+      if (capture.status && capture.status !== "COMPLETED") {
+        throw new Error(`PayPal capture not completed: ${capture.status}`);
+      }
+    } catch {
+      // Failed, cancelled, or expired payment: return the booking to unpaid.
+      await db
         .prepare(
           `UPDATE bookings
-           SET status = 'confirmed', escrow_status = 'held', auto_release_at = ?, updated_at = datetime('now')
-           WHERE id = ?`
+           SET status = ?, escrow_status = 'unpaid', auto_release_at = NULL, updated_at = datetime('now')
+           WHERE id = ? AND escrow_status = 'held'`
         )
-        .bind(autoReleaseAt, booking.id),
-      db
-        .prepare(
-          `INSERT INTO payments (id, booking_id, provider_name, external_id, amount_cents, platform_fee_cents, status)
-           VALUES (?, ?, 'stripe_connect', ?, ?, ?, 'captured')`
-        )
-        .bind(
-          generateId("pay"),
-          booking.id,
-          `paypal_${capture.captureId}`,
-          booking.amount_cents,
-          booking.platform_fee_cents
-        ),
-    ]);
+        .bind(previousStatus, booking.id)
+        .run();
+      return NextResponse.redirect(new URL(`/${locale}/bookings/${booking.id}?payment=failed`, url.origin));
+    }
+
+    await db
+      .prepare(
+        `INSERT INTO payments (id, booking_id, provider_name, external_id, amount_cents, platform_fee_cents, status)
+         VALUES (?, ?, 'stripe_connect', ?, ?, ?, 'captured')`
+      )
+      .bind(
+        generateId("pay"),
+        booking.id,
+        `paypal_${capture.captureId}`,
+        booking.amount_cents,
+        booking.platform_fee_cents
+      )
+      .run();
 
     await logAudit(booking.customer_id, "payment.paypal_captured", "booking", booking.id, {
       orderId,

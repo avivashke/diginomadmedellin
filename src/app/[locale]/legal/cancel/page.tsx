@@ -5,6 +5,8 @@ import { useParams } from "next/navigation";
 import { Button, Card, Input, Select, Textarea } from "@/components/ui/primitives";
 import type { Locale } from "@/i18n/config";
 
+export const runtime = "edge";
+
 export default function CancelTransactionPage() {
   const params = useParams<{ locale: string }>();
   const locale = (params?.locale ?? "en") as Locale;

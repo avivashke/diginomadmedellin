@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink, MessageCircle, ShieldCheck } from "lucide-react";
 import type { ServiceRow } from "@/lib/db/types";
@@ -35,6 +35,7 @@ export function BookingPanel({
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const submittingRef = useRef(false);
 
   const selectedService = services.find((s) => s.id === serviceId);
   const waDigits = whatsappPhone ? whatsappPhone.replace(/[^0-9]/g, "") : "";
@@ -47,9 +48,18 @@ export function BookingPanel({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isLoggedIn) {
-      router.push(`/${locale}/auth/login?next=/${locale}/providers`);
+      // Return the guest to this provider page after login.
+      const here = window.location.pathname + window.location.search;
+      router.push(`/${locale}/auth/login?next=${encodeURIComponent(here)}`);
       return;
     }
+    if (notes.trim().length < 6) {
+      setError("Please describe your request in at least 6 characters.");
+      return;
+    }
+    // Ignore double clicks before React re-renders the disabled button.
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setLoading(true);
     setError("");
     try {
@@ -73,6 +83,7 @@ export function BookingPanel({
       };
       if (!res.ok || !data.bookingId) {
         setError(data.error ?? "Could not submit request.");
+        submittingRef.current = false;
         setLoading(false);
         return;
       }
@@ -84,6 +95,7 @@ export function BookingPanel({
       router.refresh();
     } catch {
       setError("Network error while submitting request.");
+      submittingRef.current = false;
       setLoading(false);
     }
   };
@@ -117,7 +129,7 @@ export function BookingPanel({
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
         {mode === "booking" && services.length > 0 && (
           <div>
             <label className="mb-1 block text-xs font-semibold text-ink-700">Select Service</label>

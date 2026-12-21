@@ -20,7 +20,7 @@ A full-stack, trilingual (**English / Spanish / Hebrew RTL**) two-sided marketpl
 - **First-Party Cloudflare D1 Auth:** `PBKDF2-SHA256` password hashing (100k iterations, `workerd`-compatible), `HMAC-SHA256` signed `HttpOnly` cookies, email verification, magic links, password reset, RBAC (`customer`, `provider`, `admin`), GDPR JSON data export, and anonymizing account deletion.
 - **Provider Onboarding & Dashboard:** 3-step onboarding wizard with validated verification uploads (PDF/JPG/PNG, 5 MB limit), availability & profile editor, service listings CRUD, and earnings dashboard.
 - **Bookings, Quotes & Escrow Engine:** Fixed-price bookings, custom quotes, relocation concierge bundles, message threads, 12% commission split, escrow capture → 14-day auto-release → dispute/refund flow, and completed-booking-gated reviews.
-- **Pluggable Payment Layer:** Clean `PaymentProvider` abstraction supporting `MockPaymentProvider` (for zero-key demos) and `StripeConnectProvider` (extensible for Wompi/PayU).
+- **Payments:** PayPal Orders v2 checkout in USD (sandbox first, then live) when `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` are set. Otherwise the site uses `direct_quote` mode: free quote requests, no real money moves. Mock payments are disabled. Stripe Connect and Wompi/PayU are not wired to checkout.
 - **Admin Control Center:** Provider approval queue with document previews, configurable commission rates, category & bundle management, GMV/revenue/escrow KPIs, and audit logs.
 - **WhatsApp Concierge Webhook:** `/api/webhooks/whatsapp` with Meta verification challenge and trilingual LLM + keyword intent routing.
 

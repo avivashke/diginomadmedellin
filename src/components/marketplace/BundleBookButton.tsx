@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Input } from "@/components/ui/primitives";
 import { formatUsd } from "@/lib/utils";
@@ -22,6 +22,7 @@ export function BundleBookButton({
   const [date, setDate] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const submittingRef = useRef(false);
 
   const handleBook = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,19 +30,33 @@ export function BundleBookButton({
       router.push(`/${locale}/auth/login?next=/${locale}/bundles`);
       return;
     }
+    if (notes.trim().length < 4) {
+      setError("Please add a short note (at least 4 characters).");
+      return;
+    }
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setLoading(true);
     setError("");
-    const res = await fetch("/api/bookings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        bookingType: "bundle",
-        bundleId,
-        preferredDate: date || undefined,
-        notes,
-        locale,
-      }),
-    });
+    let res: Response;
+    try {
+      res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bookingType: "bundle",
+          bundleId,
+          preferredDate: date || undefined,
+          notes,
+          locale,
+        }),
+      });
+    } catch {
+      setError("Network error while submitting request.");
+      submittingRef.current = false;
+      setLoading(false);
+      return;
+    }
     const data = (await res.json()) as {
       bookingId?: string;
       paypalApproveUrl?: string;
@@ -49,6 +64,7 @@ export function BundleBookButton({
     };
     if (!res.ok || !data.bookingId) {
       setError(data.error ?? "Failed to request bundle.");
+      submittingRef.current = false;
       setLoading(false);
       return;
     }
@@ -78,7 +94,7 @@ export function BundleBookButton({
   }
 
   return (
-    <form onSubmit={handleBook} className="mt-5 space-y-2.5 rounded-xl bg-sand-100 p-3.5">
+    <form onSubmit={handleBook} noValidate className="mt-5 space-y-2.5 rounded-xl bg-sand-100 p-3.5">
       <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       <Input
         required

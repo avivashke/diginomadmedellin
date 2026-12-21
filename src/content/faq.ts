@@ -46,7 +46,7 @@ export const FAQ_ITEMS: Record<Locale, FaqItem[]> = {
     },
     {
       q: "How do I pay, and is my money safe?",
-      a: "Bookings are paid by card through the platform's payment provider abstraction (Stripe Connect in production, with Wompi and PayU compatible by design). ColomBase never stores card numbers on its own servers, sessions use signed HTTP-only cookies, and provider payouts are separated from customer funds until escrow release.",
+      a: "Bookings are paid through PayPal checkout when PayPal is enabled on the platform; otherwise a booking is a free direct quote request and no money moves through ColomBase. ColomBase never stores card numbers on its own servers, sessions use signed HTTP-only cookies, and provider payouts are separated from customer funds until escrow release.",
     },
     {
       q: "How do I join as a local provider?",
@@ -88,7 +88,7 @@ export const FAQ_ITEMS: Record<Locale, FaqItem[]> = {
     },
     {
       q: "¿Cómo pago y mi dinero está seguro?",
-      a: "Las reservas se pagan con tarjeta a través de la capa de pagos de la plataforma (Stripe Connect en producción, compatible con Wompi y PayU por diseño). ColomBase no almacena números de tarjeta en sus servidores, las sesiones usan cookies firmadas HTTP-only y los pagos a prestadores se mantienen separados del dinero del cliente hasta liberar el escrow.",
+      a: "Las reservas se pagan a través de PayPal cuando PayPal está habilitado en la plataforma; de lo contrario, la reserva es una solicitud de cotización directa gratuita y no se mueve dinero a través de ColomBase. ColomBase no almacena números de tarjeta en sus servidores, las sesiones usan cookies firmadas HTTP-only y los pagos a prestadores se mantienen separados del dinero del cliente hasta liberar el escrow.",
     },
     {
       q: "¿Cómo me registro como prestador local?",
@@ -130,7 +130,7 @@ export const FAQ_ITEMS: Record<Locale, FaqItem[]> = {
     },
     {
       q: "איך משלמים והאם הכסף מוגן?",
-      a: "ההזמנות משולמות בכרטיס אשראי דרך שכבת הסליקה של הפלטפורמה (Stripe Connect בפרודקשן, עם תמיכה מתוכננת ב-Wompi ו-PayU). ColomBase אינה שומרת מספרי כרטיס בשרתים שלה, הסשנים משתמשים בקוקיז חתומים מסוג HTTP-only, והתשלומים לבעלי המקצוע מוחזקים בנפרד מכספי הלקוחות עד שחרור ה-Escrow.",
+      a: "ההזמנות משולמות דרך PayPal כשהשירות מופעל בפלטפורמה; אחרת ההזמנה היא בקשת הצעת מחיר ישירה בחינם וכסף אינו עובר דרך ColomBase. ColomBase אינה שומרת מספרי כרטיס בשרתים שלה, הסשנים משתמשים בקוקיז חתומים מסוג HTTP-only, והתשלומים לבעלי המקצוע מוחזקים בנפרד מכספי הלקוחות עד שחרור ה-Escrow.",
     },
     {
       q: "איך נרשמים כבעל מקצוע מקומי?",

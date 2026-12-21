@@ -6,6 +6,8 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { getDictionary, type Locale } from "@/i18n";
 import { Button, Card, Input, Select } from "@/components/ui/primitives";
 
+export const runtime = "edge";
+
 export default function SignupPage() {
   const params = useParams<{ locale: string }>();
   const searchParams = useSearchParams();

@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
-const BASE_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "https://colombase.co").replace(/\/$/, "");
+const BASE_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "https://colombase.pages.dev").replace(/\/$/, "");
 
 export const viewport: Viewport = {
   themeColor: "#1B4332",

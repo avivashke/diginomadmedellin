@@ -3,15 +3,22 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth/session";
 import { getBookingDetail } from "@/lib/db/queries";
 import { BookingActionsClient } from "@/components/bookings/BookingActionsClient";
+import { paymentNotice } from "@/lib/utils";
+import { isPayPalConfigured } from "@/lib/payments";
 
 export const runtime = "edge";
 
 export default async function BookingDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { locale, id } = await params;
+  const sp = await searchParams;
+  const noticeCode = typeof sp.payment === "string" ? sp.payment : sp.paid ? "paid" : null;
+  const notice = paymentNotice(noticeCode);
   const user = await requireUser(locale);
   const booking = await getBookingDetail(id);
 
@@ -50,6 +57,8 @@ export default async function BookingDetailPage({
           isProvider={isProvider}
           isAdmin={isAdmin}
           locale={locale}
+          notice={notice}
+          escrowPaymentsEnabled={isPayPalConfigured()}
         />
       </div>
     </div>

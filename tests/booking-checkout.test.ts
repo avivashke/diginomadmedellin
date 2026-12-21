@@ -1,0 +1,850 @@
+import { describe, expect, it, vi, beforeEach } from "vitest";
+
+vi.mock("@cloudflare/next-on-pages", () => ({
+  getRequestContext: () => ({ env: {} }),
+}));
+
+type Booking = {
+  id: string;
+  customer_id: string;
+  provider_id: string | null;
+  service_id?: string | null;
+  bundle_id?: string | null;
+  booking_type: string;
+  title: string;
+  notes: string;
+  preferred_date: string | null;
+  amount_cents: number;
+  commission_rate_bps: number;
+  platform_fee_cents: number;
+  provider_payout_cents: number;
+  status: string;
+  escrow_status: string;
+  auto_release_at: string | null;
+  completed_at: string | null;
+};
+
+type Payment = {
+  id: string;
+  booking_id: string;
+  provider_name: string;
+  external_id: string;
+  amount_cents: number;
+  platform_fee_cents: number;
+  status: string;
+};
+
+type Payout = {
+  id: string;
+  booking_id: string;
+  provider_id: string;
+  amount_cents: number;
+  external_id: string;
+};
+
+type Audit = {
+  actorId: string | null;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  metadata?: unknown;
+};
+
+type FakeUser = {
+  id: string;
+  role: "customer" | "provider" | "admin";
+  email: string;
+  full_name: string;
+  preferred_language: "en" | "es" | "he";
+};
+
+const state = vi.hoisted(() => ({
+  db: null as unknown as FakeD1,
+  user: null as FakeUser | null,
+  paypalConfigured: false,
+  captureCalls: 0,
+  captureImpl: null as ((input: { bookingId: string }) => Promise<unknown>) | null,
+  releaseCalls: 0,
+  refundCalls: 0,
+  capturePayPalCalls: 0,
+  capturePayPalImpl: null as ((orderId: string) => Promise<{ captureId: string; status: string }>) | null,
+}));
+
+class FakeD1 {
+  bookings: Booking[] = [];
+  payments: Payment[] = [];
+  payouts: Payout[] = [];
+  audits: Audit[] = [];
+  messages: Array<{ id: string; booking_id: string; sender_id: string; body: string }> = [];
+  providers = [
+    {
+      id: "prov_1",
+      user_id: "usr_provider",
+      display_name: "Test Provider",
+      slug: "test-provider",
+      status: "approved",
+      starting_price_cents: 10000,
+      rating_avg: 5,
+    },
+  ];
+  services = [
+    {
+      id: "svc_1",
+      provider_id: "prov_1",
+      title: "Consultation",
+      description: "One hour session",
+      price_cents: 20000,
+      duration_label: "1 hour",
+      pricing_type: "fixed",
+      active: 1,
+    },
+  ];
+
+  getBookingDetail(id: string) {
+    const booking = this.bookings.find((b) => b.id === id);
+    if (!booking) return null;
+    return {
+      ...booking,
+      customer_name: "Test Customer",
+      customer_email: "cust@test.local",
+      provider_name: "Test Provider",
+      provider_slug: "test-provider",
+      provider_user_id: "usr_provider",
+      messages: [],
+      has_review: false,
+    };
+  }
+
+  prepare(sql: string) {
+    const self = this;
+    const stmt = {
+      params: [] as unknown[],
+      bind(...params: unknown[]) {
+        stmt.params = params;
+        return stmt;
+      },
+      async all() {
+        throw new Error(`Unhandled .all(): ${sql}`);
+      },
+      async first<T>() {
+        const p = stmt.params;
+        if (sql.includes("FROM bundles")) {
+          return (null as unknown) as T;
+        }
+        if (sql.includes("FROM services")) {
+          const [id] = p as [string];
+          return (self.services.find((s) => s.id === id && s.active === 1) ?? null) as unknown as T;
+        }
+        if (sql.includes("FROM providers")) {
+          if (sql.includes("status = 'approved'") && p.length === 0) {
+            return (self.providers[0] ?? null) as unknown as T;
+          }
+          const [id] = p as [string];
+          return (self.providers.find((x) => x.id === id && x.status === "approved") ?? null) as unknown as T;
+        }
+        if (sql.includes("FROM payments")) {
+          const [bookingId] = p as [string];
+          const found = [...self.payments].reverse().find((x) => x.booking_id === bookingId);
+          return (found ?? null) as unknown as T;
+        }
+        if (sql.includes("FROM bookings")) {
+          const [id] = p as [string];
+          return (self.bookings.find((b) => b.id === id) ?? null) as unknown as T;
+        }
+        throw new Error(`Unhandled .first(): ${sql}`);
+      },
+      async run() {
+        const p = stmt.params;
+        if (sql.includes("INSERT INTO bookings")) {
+          const [
+            id,
+            customer_id,
+            provider_id,
+            service_id,
+            bundle_id,
+            booking_type,
+            title,
+            notes,
+            preferred_date,
+            amount_cents,
+            commission_rate_bps,
+            platform_fee_cents,
+            provider_payout_cents,
+          ] = p as [
+            string,
+            string,
+            string | null,
+            string | null,
+            string | null,
+            string,
+            string,
+            string,
+            string | null,
+            number,
+            number,
+            number,
+            number,
+          ];
+          self.bookings.push({
+            id,
+            customer_id,
+            provider_id,
+            service_id,
+            bundle_id,
+            booking_type,
+            title,
+            notes,
+            preferred_date,
+            amount_cents,
+            commission_rate_bps,
+            platform_fee_cents,
+            provider_payout_cents,
+            status: "requested",
+            escrow_status: "unpaid",
+            auto_release_at: null,
+            completed_at: null,
+          });
+          return { meta: { changes: 1 } };
+        }
+        if (sql.includes("INSERT INTO messages")) {
+          const [id, booking_id, sender_id, body] = p as [string, string, string, string];
+          self.messages.push({ id, booking_id, sender_id, body });
+          return { meta: { changes: 1 } };
+        }
+        if (sql.includes("INSERT INTO payments")) {
+          if (sql.includes("'stripe_connect'")) {
+            const [id, booking_id, external_id, amount_cents, platform_fee_cents] = p as [
+              string,
+              string,
+              string,
+              number,
+              number,
+            ];
+            self.payments.push({
+              id,
+              booking_id,
+              provider_name: "stripe_connect",
+              external_id,
+              amount_cents,
+              platform_fee_cents,
+              status: "captured",
+            });
+          } else {
+            const [id, booking_id, provider_name, external_id, amount_cents, platform_fee_cents] = p as [
+              string,
+              string,
+              string,
+              string,
+              number,
+              number,
+            ];
+            self.payments.push({
+              id,
+              booking_id,
+              provider_name,
+              external_id,
+              amount_cents,
+              platform_fee_cents,
+              status: "captured",
+            });
+          }
+          return { meta: { changes: 1 } };
+        }
+        if (sql.includes("INSERT INTO payouts")) {
+          const [id, booking_id, provider_id, amount_cents, external_id] = p as [
+            string,
+            string,
+            string,
+            number,
+            string,
+          ];
+          self.payouts.push({ id, booking_id, provider_id, amount_cents, external_id });
+          return { meta: { changes: 1 } };
+        }
+        if (sql.includes("INSERT INTO audit_log")) {
+          if (sql.includes("'booking.escrow_released'")) {
+            const [id, actor_id, entity_id, metadata_json] = p as [
+              string,
+              string | null,
+              string | null,
+              string | null,
+            ];
+            self.audits.push({
+              actorId: actor_id,
+              action: "booking.escrow_released",
+              entityType: "booking",
+              entityId: entity_id,
+              metadata: metadata_json ? JSON.parse(metadata_json) : undefined,
+            });
+            void id;
+          } else {
+            throw new Error(`Unhandled audit insert: ${sql}`);
+          }
+          return { meta: { changes: 1 } };
+        }
+        if (sql.includes("UPDATE payments")) {
+          const [id] = p as [string];
+          const status = /SET status = '([a-z]+)'/.exec(sql)?.[1] ?? "captured";
+          const pay = self.payments.find((x) => x.id === id);
+          if (pay) pay.status = status;
+          return { meta: { changes: pay ? 1 : 0 } };
+        }
+        if (sql.includes("UPDATE bookings")) {
+          if (sql.includes("SET status = 'confirmed', escrow_status = 'held'")) {
+            const [autoReleaseAt, id] = p as [string, string];
+            const b = self.bookings.find((x) => x.id === id);
+            if (!b || b.escrow_status !== "unpaid" || b.status === "cancelled" || b.status === "completed") {
+              return { meta: { changes: 0 } };
+            }
+            b.status = "confirmed";
+            b.escrow_status = "held";
+            b.auto_release_at = autoReleaseAt;
+            return { meta: { changes: 1 } };
+          }
+          if (sql.includes("SET status = ?, escrow_status = 'unpaid'")) {
+            const [prevStatus, id] = p as [string, string];
+            const b = self.bookings.find((x) => x.id === id);
+            if (!b || b.escrow_status !== "held") return { meta: { changes: 0 } };
+            b.status = prevStatus;
+            b.escrow_status = "unpaid";
+            b.auto_release_at = null;
+            return { meta: { changes: 1 } };
+          }
+          if (sql.includes("SET status = 'completed', escrow_status = 'released'")) {
+            const [id] = p as [string];
+            const b = self.bookings.find((x) => x.id === id);
+            if (!b || b.escrow_status !== "held") return { meta: { changes: 0 } };
+            b.status = "completed";
+            b.escrow_status = "released";
+            b.completed_at = new Date().toISOString();
+            return { meta: { changes: 1 } };
+          }
+          if (sql.includes("escrow_status = 'held', completed_at = NULL")) {
+            const [prevStatus, id] = p as [string, string];
+            const b = self.bookings.find((x) => x.id === id);
+            if (!b || b.escrow_status !== "released") return { meta: { changes: 0 } };
+            b.status = prevStatus;
+            b.escrow_status = "held";
+            b.completed_at = null;
+            return { meta: { changes: 1 } };
+          }
+          if (sql.includes("SET amount_cents = ?")) {
+            const [amount, rate, fee, payout, id] = p as [number, number, number, number, string];
+            const b = self.bookings.find((x) => x.id === id);
+            if (!b) return { meta: { changes: 0 } };
+            b.amount_cents = amount;
+            b.commission_rate_bps = rate;
+            b.platform_fee_cents = fee;
+            b.provider_payout_cents = payout;
+            b.status = "quoted";
+            return { meta: { changes: 1 } };
+          }
+          if (sql.includes("SET status = 'in_progress'")) {
+            const [id] = p as [string];
+            const b = self.bookings.find((x) => x.id === id);
+            if (b) b.status = "in_progress";
+            return { meta: { changes: b ? 1 : 0 } };
+          }
+          if (sql.includes("SET status = 'disputed'")) {
+            const [id] = p as [string];
+            const b = self.bookings.find((x) => x.id === id);
+            if (b) b.status = "disputed";
+            return { meta: { changes: b ? 1 : 0 } };
+          }
+          if (sql.includes("escrow_status = 'refunded'")) {
+            const [id] = p as [string];
+            const b = self.bookings.find((x) => x.id === id);
+            if (b) {
+              b.status = "cancelled";
+              b.escrow_status = "refunded";
+            }
+            return { meta: { changes: b ? 1 : 0 } };
+          }
+          if (sql.includes("SET status = 'cancelled'")) {
+            const [id] = p as [string];
+            const b = self.bookings.find((x) => x.id === id);
+            if (b) b.status = "cancelled";
+            return { meta: { changes: b ? 1 : 0 } };
+          }
+        }
+        throw new Error(`Unhandled .run(): ${sql}`);
+      },
+    };
+    return stmt;
+  }
+
+  async batch(statements: { run(): Promise<unknown> }[]) {
+    const results = [];
+    for (const s of statements) results.push(await s.run());
+    return results;
+  }
+}
+
+vi.mock("@/lib/db/client", () => ({
+  ensureDatabaseReady: async () => state.db,
+  getEnvVar: () => undefined,
+}));
+
+vi.mock("@/lib/auth/session", () => ({
+  getCurrentUser: async () => state.user,
+}));
+
+vi.mock("@/lib/db/queries", () => ({
+  getBookingDetail: async (id: string) => state.db.getBookingDetail(id),
+  getAutoReleaseDays: async () => 14,
+  getCommissionRateBps: async () => 1200,
+  logAudit: async (
+    actorId: string | null,
+    action: string,
+    entityType: string,
+    entityId: string | null,
+    metadata?: unknown
+  ) => {
+    state.db.audits.push({ actorId, action, entityType, entityId, metadata });
+  },
+}));
+
+vi.mock("@/lib/notifications", () => ({
+  getAppBaseUrl: (requestUrl: string) => new URL(requestUrl).origin,
+}));
+
+vi.mock("@/lib/payments", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/payments")>();
+  return {
+    ...actual,
+    isPayPalConfigured: () => state.paypalConfigured,
+    createPayPalOrder: async () => ({
+      orderId: "order_1",
+      approveUrl: "https://paypal.test/approve?token=order_1",
+    }),
+    capturePayPalOrder: async (orderId: string) => {
+      state.capturePayPalCalls += 1;
+      if (!state.capturePayPalImpl) throw new Error("no capture mock");
+      return state.capturePayPalImpl(orderId);
+    },
+    getPaymentProvider: () => ({
+      name: "mock" as const,
+      captureEscrow: async (input: { bookingId: string }) => {
+        state.captureCalls += 1;
+        if (state.captureImpl) return state.captureImpl(input);
+        return { providerName: "mock" as const, externalId: `direct_${input.bookingId}`, mode: "direct" as const };
+      },
+      releaseEscrow: async (input: { externalPaymentId: string }) => {
+        state.releaseCalls += 1;
+        return { payoutExternalId: `payout_${input.externalPaymentId}` };
+      },
+      refundEscrow: async (input: { externalPaymentId: string }) => {
+        state.refundCalls += 1;
+        return { refundExternalId: `refund_${input.externalPaymentId}` };
+      },
+    }),
+  };
+});
+
+import { POST as createBooking } from "@/app/api/bookings/route";
+import { PATCH as patchBooking } from "@/app/api/bookings/[id]/route";
+import { GET as paypalReturn } from "@/app/api/payments/paypal/route";
+
+const ORIGIN = "http://localhost";
+const customer: FakeUser = {
+  id: "usr_cust",
+  role: "customer",
+  email: "cust@test.local",
+  full_name: "Test Customer",
+  preferred_language: "en",
+};
+const provider: FakeUser = {
+  id: "usr_provider",
+  role: "provider",
+  email: "prov@test.local",
+  full_name: "Test Provider",
+  preferred_language: "en",
+};
+const admin: FakeUser = {
+  id: "usr_admin",
+  role: "admin",
+  email: "admin@test.local",
+  full_name: "Admin",
+  preferred_language: "en",
+};
+
+function createBookingRequest(body: Record<string, unknown>) {
+  return createBooking(
+    new Request(`${ORIGIN}/api/bookings`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: ORIGIN },
+      body: JSON.stringify(body),
+    })
+  );
+}
+
+function patchBookingRequest(id: string, body: Record<string, unknown>) {
+  return patchBooking(
+    new Request(`${ORIGIN}/api/bookings/${id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json", origin: ORIGIN },
+      body: JSON.stringify(body),
+    }),
+    { params: Promise.resolve({ id }) }
+  );
+}
+
+function paypalRequest(query: string) {
+  return paypalReturn(new Request(`${ORIGIN}/api/payments/paypal?${query}`));
+}
+
+async function newQuoteBooking() {
+  const res = await createBookingRequest({
+    bookingType: "quote",
+    providerId: "prov_1",
+    notes: "Need help in Laureles",
+    locale: "en",
+  });
+  const data = (await res.json()) as { bookingId: string };
+  return data.bookingId;
+}
+
+describe("Booking checkout and escrow state machine", () => {
+  beforeEach(() => {
+    state.db = new FakeD1();
+    state.user = customer;
+    // Escrow mode: PayPal keys are set, so pay_escrow is allowed.
+    state.paypalConfigured = true;
+    state.captureCalls = 0;
+    state.captureImpl = null;
+    state.releaseCalls = 0;
+    state.refundCalls = 0;
+    state.capturePayPalCalls = 0;
+    state.capturePayPalImpl = null;
+  });
+
+  it("happy path: create -> pay escrow -> start work -> confirm completion releases payout", async () => {
+    const res = await createBookingRequest({
+      bookingType: "quote",
+      providerId: "prov_1",
+      notes: "Need help in Laureles",
+      locale: "en",
+    });
+    expect(res.status).toBe(200);
+    const { bookingId } = (await res.json()) as { bookingId: string };
+    const created = state.db.bookings.find((b) => b.id === bookingId)!;
+    expect(created.status).toBe("requested");
+    expect(created.escrow_status).toBe("unpaid");
+    expect(created.amount_cents).toBe(10000);
+    expect(created.platform_fee_cents).toBe(1200);
+    expect(created.provider_payout_cents).toBe(8800);
+
+    state.user = customer;
+    const pay = await patchBookingRequest(bookingId, { action: "pay_escrow" });
+    expect(pay.status).toBe(200);
+    let booking = state.db.bookings.find((b) => b.id === bookingId)!;
+    expect(booking.status).toBe("confirmed");
+    expect(booking.escrow_status).toBe("held");
+    expect(booking.auto_release_at).toBeTruthy();
+    expect(state.db.payments).toHaveLength(1);
+    expect(state.db.payments[0].status).toBe("captured");
+    expect(state.captureCalls).toBe(1);
+
+    state.user = provider;
+    const start = await patchBookingRequest(bookingId, { action: "start_work" });
+    expect(start.status).toBe(200);
+    booking = state.db.bookings.find((b) => b.id === bookingId)!;
+    expect(booking.status).toBe("in_progress");
+
+    state.user = customer;
+    const done = await patchBookingRequest(bookingId, { action: "confirm_completion" });
+    expect(done.status).toBe(200);
+    booking = state.db.bookings.find((b) => b.id === bookingId)!;
+    expect(booking.status).toBe("completed");
+    expect(booking.escrow_status).toBe("released");
+    expect(state.db.payments[0].status).toBe("released");
+    expect(state.db.payouts).toHaveLength(1);
+    expect(state.db.payouts[0].amount_cents).toBe(8800);
+    expect(state.releaseCalls).toBe(1);
+    expect(state.db.audits.map((a) => a.action)).toContain("booking.escrow_captured");
+    expect(state.db.audits.map((a) => a.action)).toContain("booking.escrow_released");
+  });
+
+  it("rejects whitespace-only notes without creating a booking", async () => {
+    const res = await createBookingRequest({
+      bookingType: "quote",
+      providerId: "prov_1",
+      notes: "      ",
+      locale: "en",
+    });
+    expect(res.status).toBe(400);
+    expect(state.db.bookings).toHaveLength(0);
+  });
+
+  it("duplicate pay_escrow submit captures only once", async () => {
+    const bookingId = await newQuoteBooking();
+    state.user = customer;
+
+    const [a, b] = await Promise.all([
+      patchBookingRequest(bookingId, { action: "pay_escrow" }),
+      patchBookingRequest(bookingId, { action: "pay_escrow" }),
+    ]);
+    const statuses = [a.status, b.status].sort();
+    expect(statuses).toEqual([200, 400]);
+    expect(state.captureCalls).toBe(1);
+    expect(state.db.payments).toHaveLength(1);
+
+    // A later third attempt is also rejected and changes nothing.
+    const c = await patchBookingRequest(bookingId, { action: "pay_escrow" });
+    expect(c.status).toBe(400);
+    expect(state.captureCalls).toBe(1);
+    expect(state.db.payments).toHaveLength(1);
+    expect(state.db.bookings[0].escrow_status).toBe("held");
+  });
+
+  it("failed payment reverts the booking to unpaid and a retry succeeds", async () => {
+    const bookingId = await newQuoteBooking();
+    state.user = customer;
+    state.captureImpl = async () => {
+      throw new Error("card declined");
+    };
+
+    const failed = await patchBookingRequest(bookingId, { action: "pay_escrow" });
+    expect(failed.status).toBe(502);
+    expect(state.captureCalls).toBe(1);
+    expect(state.db.payments).toHaveLength(0);
+    let booking = state.db.bookings.find((b) => b.id === bookingId)!;
+    expect(booking.status).toBe("requested");
+    expect(booking.escrow_status).toBe("unpaid");
+    expect(booking.auto_release_at).toBeNull();
+
+    state.captureImpl = null;
+    const retry = await patchBookingRequest(bookingId, { action: "pay_escrow" });
+    expect(retry.status).toBe(200);
+    booking = state.db.bookings.find((b) => b.id === bookingId)!;
+    expect(booking.escrow_status).toBe("held");
+    expect(state.db.payments).toHaveLength(1);
+    expect(state.captureCalls).toBe(2);
+  });
+
+  it("duplicate confirm_completion releases escrow and payout only once", async () => {
+    const bookingId = await newQuoteBooking();
+    state.user = customer;
+    expect((await patchBookingRequest(bookingId, { action: "pay_escrow" })).status).toBe(200);
+
+    const [a, b] = await Promise.all([
+      patchBookingRequest(bookingId, { action: "confirm_completion" }),
+      patchBookingRequest(bookingId, { action: "confirm_completion" }),
+    ]);
+    expect([a.status, b.status].sort()).toEqual([200, 400]);
+    expect(state.releaseCalls).toBe(1);
+    expect(state.db.payouts).toHaveLength(1);
+    expect(state.db.bookings[0].escrow_status).toBe("released");
+  });
+
+  it("blocks invalid escrow transitions", async () => {
+    const bookingId = await newQuoteBooking();
+    state.user = provider;
+    expect((await patchBookingRequest(bookingId, { action: "start_work" })).status).toBe(400);
+    state.user = customer;
+    expect((await patchBookingRequest(bookingId, { action: "confirm_completion" })).status).toBe(400);
+    expect((await patchBookingRequest(bookingId, { action: "open_dispute" })).status).toBe(400);
+
+    // Pay, dispute, then completion must be refused while disputed.
+    expect((await patchBookingRequest(bookingId, { action: "pay_escrow" })).status).toBe(200);
+    expect((await patchBookingRequest(bookingId, { action: "open_dispute" })).status).toBe(200);
+    const blocked = await patchBookingRequest(bookingId, { action: "confirm_completion" });
+    expect(blocked.status).toBe(400);
+    expect(state.db.bookings[0].escrow_status).toBe("held");
+    expect(state.db.payouts).toHaveLength(0);
+
+    // Completed bookings cannot be cancelled.
+    const secondId = await newQuoteBooking();
+    state.user = customer;
+    expect((await patchBookingRequest(secondId, { action: "pay_escrow" })).status).toBe(200);
+    expect((await patchBookingRequest(secondId, { action: "confirm_completion" })).status).toBe(200);
+    const cancel = await patchBookingRequest(secondId, { action: "cancel" });
+    expect(cancel.status).toBe(400);
+    expect(state.db.bookings.find((b) => b.id === secondId)!.escrow_status).toBe("released");
+  });
+
+  it("cancelling held escrow refunds once; unpaid cancelled booking cannot be paid", async () => {
+    const heldId = await newQuoteBooking();
+    state.user = customer;
+    expect((await patchBookingRequest(heldId, { action: "pay_escrow" })).status).toBe(200);
+    const cancel = await patchBookingRequest(heldId, { action: "cancel" });
+    expect(cancel.status).toBe(200);
+    expect((await cancel.json()) as { refunded: boolean }).toEqual({ ok: true, refunded: true });
+    expect(state.refundCalls).toBe(1);
+    expect(state.db.payments[0].status).toBe("refunded");
+    expect(state.db.bookings.find((b) => b.id === heldId)!.escrow_status).toBe("refunded");
+
+    // Duplicate cancel is idempotent and does not refund again.
+    const cancelAgain = await patchBookingRequest(heldId, { action: "cancel" });
+    expect(cancelAgain.status).toBe(200);
+    expect(state.refundCalls).toBe(1);
+
+    const unpaidId = await newQuoteBooking();
+    state.user = customer;
+    expect((await patchBookingRequest(unpaidId, { action: "cancel" })).status).toBe(200);
+    const payCancelled = await patchBookingRequest(unpaidId, { action: "pay_escrow" });
+    expect(payCancelled.status).toBe(400);
+    expect(state.captureCalls).toBe(1); // only the held booking was ever captured
+  });
+
+  it("admin refund requires held escrow", async () => {
+    const bookingId = await newQuoteBooking();
+    state.user = admin;
+    expect((await patchBookingRequest(bookingId, { action: "refund" })).status).toBe(400);
+    state.user = customer;
+    expect((await patchBookingRequest(bookingId, { action: "pay_escrow" })).status).toBe(200);
+    state.user = admin;
+    const refund = await patchBookingRequest(bookingId, { action: "refund" });
+    expect(refund.status).toBe(200);
+    expect(state.refundCalls).toBe(1);
+    expect(state.db.bookings[0].escrow_status).toBe("refunded");
+    expect((await patchBookingRequest(bookingId, { action: "refund" })).status).toBe(400);
+    expect(state.refundCalls).toBe(1);
+  });
+});
+
+describe("direct_quote mode (no PayPal keys)", () => {
+  beforeEach(() => {
+    state.db = new FakeD1();
+    state.user = customer;
+    state.paypalConfigured = false;
+    state.captureCalls = 0;
+    state.captureImpl = null;
+    state.releaseCalls = 0;
+    state.refundCalls = 0;
+  });
+
+  it("rejects pay_escrow and records no mock payment", async () => {
+    const id = await newQuoteBooking();
+    state.user = customer;
+    const res = await patchBookingRequest(id, { action: "pay_escrow" });
+    expect(res.status).toBe(400);
+    const data = (await res.json()) as { error: string };
+    expect(data.error).toMatch(/not enabled/i);
+    expect(state.captureCalls).toBe(0);
+    expect(state.db.payments).toHaveLength(0);
+    const booking = state.db.bookings.find((b) => b.id === id)!;
+    expect(booking.status).toBe("requested");
+    expect(booking.escrow_status).toBe("unpaid");
+    expect(booking.auto_release_at).toBeNull();
+  });
+
+  it("rejects admin pay_escrow too", async () => {
+    const id = await newQuoteBooking();
+    state.user = admin;
+    const res = await patchBookingRequest(id, { action: "pay_escrow" });
+    expect(res.status).toBe(400);
+    expect(state.captureCalls).toBe(0);
+    expect(state.db.payments).toHaveLength(0);
+  });
+});
+
+describe("PayPal checkout return callback", () => {
+  beforeEach(() => {
+    state.db = new FakeD1();
+    state.user = customer;
+    state.paypalConfigured = true;
+    state.captureCalls = 0;
+    state.captureImpl = null;
+    state.releaseCalls = 0;
+    state.refundCalls = 0;
+    state.capturePayPalCalls = 0;
+    state.capturePayPalImpl = null;
+  });
+
+  async function createPaypalBooking() {
+    const res = await createBookingRequest({
+      bookingType: "booking",
+      providerId: "prov_1",
+      serviceId: "svc_1",
+      notes: "Airport pickup for two",
+      locale: "en",
+    });
+    expect(res.status).toBe(200);
+    const data = (await res.json()) as { bookingId: string; paypalApproveUrl?: string };
+    expect(data.paypalApproveUrl).toBeTruthy();
+    return data.bookingId;
+  }
+
+  it("happy path captures and holds escrow", async () => {
+    const bookingId = await createPaypalBooking();
+    expect(state.db.bookings[0].escrow_status).toBe("unpaid");
+    expect(state.db.bookings[0].amount_cents).toBe(20000);
+
+    state.capturePayPalImpl = async () => ({ captureId: "cap_1", status: "COMPLETED" });
+    const res = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?paid=1`);
+    expect(state.capturePayPalCalls).toBe(1);
+
+    const booking = state.db.bookings[0];
+    expect(booking.status).toBe("confirmed");
+    expect(booking.escrow_status).toBe("held");
+    expect(booking.auto_release_at).toBeTruthy();
+    expect(state.db.payments).toHaveLength(1);
+    expect(state.db.payments[0].external_id).toBe("paypal_cap_1");
+    expect(state.db.payments[0].amount_cents).toBe(20000);
+    expect(state.db.audits.map((a) => a.action)).toContain("payment.paypal_captured");
+  });
+
+  it("duplicate callback (refresh) does not capture or insert a second payment", async () => {
+    const bookingId = await createPaypalBooking();
+    state.capturePayPalImpl = async () => ({ captureId: "cap_1", status: "COMPLETED" });
+    expect((await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`)).status).toBe(307);
+
+    const again = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
+    expect(again.status).toBe(307);
+    expect(again.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?paid=1`);
+    expect(state.capturePayPalCalls).toBe(1);
+    expect(state.db.payments).toHaveLength(1);
+  });
+
+  it("failed or expired payment leaves booking unpaid and allows a retry", async () => {
+    const bookingId = await createPaypalBooking();
+    state.capturePayPalImpl = async () => {
+      throw new Error("ORDER_EXPIRED");
+    };
+    const failed = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
+    expect(failed.status).toBe(307);
+    expect(failed.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?payment=failed`);
+    expect(state.db.bookings[0].status).toBe("requested");
+    expect(state.db.bookings[0].escrow_status).toBe("unpaid");
+    expect(state.db.payments).toHaveLength(0);
+
+    // A non-COMPLETED capture status is treated as a failure too.
+    state.capturePayPalImpl = async () => ({ captureId: "cap_2", status: "PENDING" });
+    const pending = await paypalRequest(`token=order_2&bookingId=${bookingId}&locale=en`);
+    expect(pending.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?payment=failed`);
+    expect(state.db.bookings[0].escrow_status).toBe("unpaid");
+
+    state.capturePayPalImpl = async () => ({ captureId: "cap_3", status: "COMPLETED" });
+    const ok = await paypalRequest(`token=order_3&bookingId=${bookingId}&locale=en`);
+    expect(ok.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?paid=1`);
+    expect(state.db.bookings[0].escrow_status).toBe("held");
+    expect(state.db.payments).toHaveLength(1);
+  });
+
+  it("rejects another user's callback without capturing", async () => {
+    const bookingId = await createPaypalBooking();
+    state.capturePayPalImpl = async () => ({ captureId: "cap_1", status: "COMPLETED" });
+    state.user = { ...customer, id: "usr_other" };
+    const res = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
+    expect(res.headers.get("location")).toBe(`${ORIGIN}/en/dashboard?payment=forbidden`);
+    expect(state.capturePayPalCalls).toBe(0);
+    expect(state.db.bookings[0].escrow_status).toBe("unpaid");
+  });
+
+  it("requires login and sanitizes the locale to stop open redirects", async () => {
+    const bookingId = await createPaypalBooking();
+    state.user = null;
+    const anon = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
+    expect(anon.headers.get("location")).toContain("/en/auth/login?next=");
+    expect(state.db.bookings[0].escrow_status).toBe("unpaid");
+
+    const evil = await paypalRequest(`bookingId=${bookingId}&locale=%2F%2Fevil.test`);
+    expect(evil.status).toBe(307);
+    const location = new URL(evil.headers.get("location")!);
+    expect(location.origin).toBe(ORIGIN);
+    expect(location.pathname).toContain("/en/");
+  });
+});

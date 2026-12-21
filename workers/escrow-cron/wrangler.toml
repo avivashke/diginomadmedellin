@@ -1,0 +1,14 @@
+name = "colombase-escrow-cron"
+main = "index.ts"
+compatibility_date = "2025-01-01"
+
+# Daily at 02:00 UTC — well after US evening, before Asia morning ET.
+[triggers]
+crons = ["0 2 * * *"]
+
+# Base URL of the Pages app whose /api/cron/release-escrow endpoint is called.
+[vars]
+CRON_PAGES_URL = "https://colombase.pages.dev"
+
+# Secret (deploy with: npx wrangler secret put CRON_SECRET)
+# Must match CRON_SECRET on the Pages project.

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Button, Card, Input } from "@/components/ui/primitives";
 
+export const runtime = "edge";
+
 export default function ForgotPasswordPage() {
   const params = useParams<{ locale: string }>();
   const locale = params?.locale ?? "en";

@@ -10,7 +10,8 @@
 | Schema | `migrations/0001_init.sql`, already applied to the remote DB |
 | Data | 16 providers, 10 categories, 3 bundles (seeded on first request) |
 | Runtime env (`pages secret`) | `SESSION_SECRET`, `NEXT_PUBLIC_APP_URL`, `ADMIN_EMAIL`, `ADMIN_SETUP_CODE`, `EMAIL_FROM` |
-| Not configured yet | `STRIPE_SECRET_KEY` (payments run in Mock mode), `RESEND_API_KEY` (verification links show in-app), `GOOGLE_CLIENT_ID/SECRET`, `WHATSAPP_*`, `OPENAI_API_KEY`, `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` |
+| Payments | PayPal checkout when `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` are set; otherwise `direct_quote` mode (free quote requests, no real money moves). See "Payments" below. |
+| Not configured yet (check with `wrangler pages secret list`) | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_ENV`, `CRON_SECRET`, `RESEND_API_KEY` (verification links show in-app), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `WHATSAPP_*`, `OPENAI_API_KEY`, `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` |
 
 Seeded logins and the admin claim code are in `SEED_ACCOUNTS.md` (git-ignored).
 
@@ -56,6 +57,17 @@ npx wrangler pages secret put NEXT_PUBLIC_APP_URL --project-name colombase   # p
 npx wrangler d1 execute nomadhub-db --remote --command "select count(*) from providers"
 npm run db:migrate:remote          # apply new migrations
 ```
+
+## Payments
+
+- Mock payments are disabled in production. `isMockPaymentsMode()` always returns `false`.
+- `GET /api/health` shows `paymentsMode`:
+  - `paypal` when both `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` are set. Checkout uses PayPal Orders v2 at `/api/payments/paypal`.
+  - `direct_quote` when either key is missing. Quote requests are free; the provider sends a fixed USD quote in the booking thread.
+- `PAYPAL_ENV` defaults to `sandbox`. Only `live` or `production` uses the live PayPal API.
+- Stripe Connect is legacy and not wired to checkout. Do not set `STRIPE_SECRET_KEY` for payments.
+- `getPaymentProvider()` returns an internal tracking stub only. It records escrow states and moves no money.
+- Secret **names** only. For the full list and steps, see `docs/LAUNCH_RUNBOOK.md` and `docs/REVENUE_CHECKLIST.md` (A5, A8, A11).
 
 ## Environment variables
 

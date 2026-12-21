@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Send, ShieldAlert, Star } from "lucide-react";
 import type { BookingDetail } from "@/lib/db/queries";
 import { Badge, Button, Card, Input, Textarea } from "@/components/ui/primitives";
-import { formatDate, formatUsd } from "@/lib/utils";
+import { formatDate, formatUsd, type PaymentNotice } from "@/lib/utils";
 
 export function BookingActionsClient({
   booking,
@@ -14,6 +14,8 @@ export function BookingActionsClient({
   isProvider,
   isAdmin,
   locale,
+  notice = null,
+  escrowPaymentsEnabled = false,
 }: {
   booking: BookingDetail;
   viewerRole: string;
@@ -21,6 +23,10 @@ export function BookingActionsClient({
   isProvider: boolean;
   isAdmin: boolean;
   locale: string;
+  notice?: PaymentNotice | null;
+  // True only when online checkout is configured (PayPal keys set).
+  // In direct_quote mode no money moves on the site, so the pay button stays hidden.
+  escrowPaymentsEnabled?: boolean;
 }) {
   const router = useRouter();
   const [messageBody, setMessageBody] = useState("");
@@ -29,64 +35,106 @@ export function BookingActionsClient({
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const busyRef = useRef(false);
 
   const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!messageBody.trim()) return;
+    if (!messageBody.trim() || busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError("");
-    const res = await fetch(`/api/bookings/${booking.id}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ body: messageBody }),
-    });
-    setBusy(false);
-    if (!res.ok) {
-      setError("Failed to send message.");
-      return;
+    try {
+      const res = await fetch(`/api/bookings/${booking.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body: messageBody }),
+      });
+      if (!res.ok) {
+        setError(res.status === 401 ? "Your session expired. Please log in again." : "Failed to send message.");
+        return;
+      }
+      setMessageBody("");
+      router.refresh();
+    } catch {
+      setError("Network error. Check your connection and try again.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
-    setMessageBody("");
-    router.refresh();
   };
 
   const runAction = async (action: string, extra?: Record<string, unknown>) => {
+    // Ref guard stops a double click from sending a second PATCH before the
+    // disabled button renders. A second request would fail with 400 and hide success.
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError("");
-    const res = await fetch(`/api/bookings/${booking.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, ...extra }),
-    });
-    const data = (await res.json()) as { error?: string };
-    setBusy(false);
-    if (!res.ok) {
-      setError(data.error ?? "Action failed.");
-      return;
+    try {
+      const res = await fetch(`/api/bookings/${booking.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, ...extra }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(
+          res.status === 401 ? "Your session expired. Please log in again." : data.error ?? "Action failed."
+        );
+        return;
+      }
+      router.refresh();
+    } catch {
+      setError("Network error. Check your connection and try again.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
-    router.refresh();
   };
 
   const submitReview = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError("");
-    const res = await fetch("/api/reviews", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ bookingId: booking.id, rating, comment }),
-    });
-    const data = (await res.json()) as { error?: string };
-    setBusy(false);
-    if (!res.ok) {
-      setError(data.error ?? "Could not save review.");
-      return;
+    try {
+      const res = await fetch("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookingId: booking.id, rating, comment }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(data.error ?? "Could not save review.");
+        return;
+      }
+      setComment("");
+      router.refresh();
+    } catch {
+      setError("Network error. Check your connection and try again.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
-    setComment("");
-    router.refresh();
   };
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
+      {notice && (
+        <div
+          role={notice.tone === "error" ? "alert" : "status"}
+          className={`rounded-xl border px-4 py-3 text-sm lg:col-span-3 ${
+            notice.tone === "success"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+              : notice.tone === "warning"
+                ? "border-amber-200 bg-amber-50 text-amber-900"
+                : "border-red-200 bg-red-50 text-red-800"
+          }`}
+        >
+          {notice.message}
+        </div>
+      )}
       {/* Message Thread */}
       <div className="space-y-6 lg:col-span-2">
         <Card className="p-6">
@@ -210,17 +258,33 @@ export function BookingActionsClient({
               </div>
             )}
 
-            {/* Customer pays escrow on quote */}
-            {(isCustomer || isAdmin) && booking.escrow_status === "unpaid" && booking.amount_cents > 0 && booking.status !== "cancelled" && (
-              <Button
-                type="button"
-                disabled={busy}
-                className="w-full"
-                onClick={() => void runAction("pay_escrow")}
-              >
-                Pay & Hold in Escrow ({formatUsd(booking.amount_cents)})
-              </Button>
-            )}
+            {/* Customer pays escrow on quote (escrow/PayPal mode only) */}
+            {escrowPaymentsEnabled &&
+              (isCustomer || isAdmin) &&
+              booking.escrow_status === "unpaid" &&
+              booking.amount_cents > 0 &&
+              booking.status !== "cancelled" && (
+                <Button
+                  type="button"
+                  disabled={busy}
+                  className="w-full"
+                  onClick={() => void runAction("pay_escrow")}
+                >
+                  Pay & Hold in Escrow ({formatUsd(booking.amount_cents)})
+                </Button>
+              )}
+
+            {/* Direct quote mode: no online payment */}
+            {!escrowPaymentsEnabled &&
+              (isCustomer || isAdmin) &&
+              booking.escrow_status === "unpaid" &&
+              booking.amount_cents > 0 &&
+              booking.status !== "cancelled" && (
+                <p className="rounded-xl bg-sand-100 p-3 text-xs text-ink-700">
+                  Direct quote mode: no payment is taken on ColomBase. Agree the price with the
+                  provider in this thread and pay them directly.
+                </p>
+              )}
 
             {/* Provider starts work */}
             {(isProvider || isAdmin) && booking.status === "confirmed" && (

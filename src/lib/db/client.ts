@@ -31,6 +31,7 @@ export interface CloudflareEnv {
   ALLOW_DEMO_AUTH_LINKS?: string;
   ENABLE_DEMO_SEED?: string;
   ALLOW_ADMIN_BOOTSTRAP?: string;
+  CRON_SECRET?: string;
   OPENAI_API_KEY?: string;
   OPENAI_MODEL?: string;
 }

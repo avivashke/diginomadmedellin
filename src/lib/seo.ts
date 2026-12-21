@@ -8,7 +8,7 @@ export const OG_IMAGE_PATH = "/og-image.png";
 export const OG_IMAGE_ALT =
   "ColomBase — verified local experts for digital nomads and expats in Medellín, Colombia";
 
-const FALLBACK_SITE_URL = "https://colombase.co";
+const FALLBACK_SITE_URL = "https://colombase.pages.dev";
 
 /** Canonical site origin (no trailing slash). Prefers NEXT_PUBLIC_APP_URL. */
 export function siteUrl(): string {
@@ -244,6 +244,7 @@ export function pageMetadata({
       url: canonical,
       siteName: SITE_NAME,
       locale: OG_LOCALES[locale],
+      alternateLocale: LOCALES.filter((l) => l !== locale).map((l) => OG_LOCALES[l]),
       title,
       description,
       images: [OG_IMAGE],
@@ -292,9 +293,6 @@ export function organizationJsonLd(): Json {
     foundingLocation: { "@type": "Place", name: "Medellín, Antioquia, Colombia" },
     areaServed: [
       { "@type": "City", name: "Medellín" },
-      { "@type": "City", name: "Bogotá" },
-      { "@type": "City", name: "Cartagena" },
-      { "@type": "City", name: "Cali" },
     ],
     knowsLanguage: ["en", "es", "he"],
     contactPoint: [
