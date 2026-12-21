@@ -1,5 +1,5 @@
 import { getEnvVar } from "@/lib/db/client";
-import type { NotificationQueueRow } from "@/lib/db/types";
+import type { EnqueueQueueRow } from "@/lib/db/types";
 import { sendNotificationEmail } from "@/lib/notifications";
 import { generateId } from "@/lib/utils";
 
@@ -62,7 +62,7 @@ export async function processNotificationQueue(
   const pending = await db
     .prepare("SELECT * FROM notification_queue WHERE status = 'queued' ORDER BY created_at ASC LIMIT ?")
     .bind(limit)
-    .all<NotificationQueueRow>();
+    .all<EnqueueQueueRow>();
 
   const rows = pending.results ?? [];
   let sent = 0;

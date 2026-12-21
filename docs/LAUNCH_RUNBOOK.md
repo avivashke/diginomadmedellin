@@ -8,7 +8,10 @@ Legend:
 - **Verify after** = Buffy can check it from the repo or with read-only commands once Aviv does the step.
 - Secret **names** only. Never paste secret values in chat or commits.
 
-Current branch: `feat/escrow-cron-google-oauth-seo` (`efb1b15`), pushed to origin.
+Current branch: `feat/escrow-cron-google-oauth-seo` (`250a567`), 11 commits ahead of origin, 0 behind.
+`origin/main` is at `605cc97` (PR13) and is merged into this branch.
+`migrations/0003_leads.sql` and `0004_notification_queue.sql` are in the repo;
+`0002` is a no-op and `0001` creates `providers.website_url` (commit `bf477b2`).
 Second local line: Antigravity `main` (`e283747`) is not in this clone and not on origin. Merge is blocked until it is available.
 See `docs/REVENUE_CHECKLIST.md` section 0 for the branch state, overlap risks, and integration order.
 
@@ -72,12 +75,56 @@ build time from `NEXT_PUBLIC_APP_URL`.
      symlink rights, use the diagnostic command
      `npx next-on-pages --skip-build --disableChunksDedup` only to inspect the output; do not deploy
      that output.
-4. Apply D1 migrations (remote), only after the binding exists:
+4. Apply D1 migrations (remote), only after the binding exists and Aviv approves (A14).
+   First run the read-only preflight:
+   ```bash
+   npx wrangler d1 execute nomadhub-db --remote --command "SELECT name FROM d1_migrations ORDER BY id"
+   npx wrangler d1 execute nomadhub-db --remote --command "PRAGMA table_info(providers)"
+   ```
+   Expected remote state before this step: `0001_init.sql` and `0002_real_providers_and_paypal.sql` are
+   recorded in `d1_migrations` (or the DB was created only by app bootstrap and has no
+   `d1_migrations` table yet). Both cases now work with:
    ```bash
    npx wrangler d1 migrations apply nomadhub-db --remote
    ```
-   The app also bootstraps tables and seed data on the first request (`/api/health`).
-   After the merge, Antigravity's `migrations/0003_leads.sql` is part of the repo. Apply it only after Aviv approves (A14). It zeroes rating rows for providers with no reviews.
+   The chain was checked locally on a fresh D1 and on a bootstrapped D1 with no `d1_migrations`
+   history. `0002` is a no-op because `0001` now creates `providers.website_url`; this stops the
+   old `duplicate column name: website_url` error from blocking `0003` and `0004`.
+   What this changes on remote D1:
+   - `0003_leads.sql`: creates table `lead_inquiries` and index `idx_lead_inquiries_status`;
+     sets `rating_avg = 0, review_count = 0` for providers with no rows in `reviews`.
+   - `0004_notification_queue.sql`: creates table `notification_queue` and indexes
+     `idx_notification_queue_status`, `idx_notification_queue_booking`. It adds no rows and sends
+     nothing; queue rows stay `status = 'dry_run'`.
+   - Writes 4 rows to `d1_migrations` (or checks off the pending `0003`/`0004` rows).
+   Optional backup before apply:
+   ```bash
+   npx wrangler d1 export nomadhub-db --remote --output=nomadhub-db-backup-$(date +%F).sql
+   ```
+   After apply, verify (read-only):
+   ```bash
+   npx wrangler d1 execute nomadhub-db --remote --command "SELECT name FROM d1_migrations ORDER BY id"
+   npx wrangler d1 execute nomadhub-db --remote --command "SELECT COUNT(*) AS n FROM lead_inquiries"
+   npx wrangler d1 execute nomadhub-db --remote --command "SELECT status, COUNT(*) AS n FROM notification_queue GROUP BY status"
+   ```
+
+   **Fresh-eyes verdict on the `0001`/`0002` edit (21 Dec 2026, commit `bf477b2`):**
+   Safe. Wrangler `d1_migrations` stores migration names only, not file checksums, so
+   databases that already ran the old `0001`/`0002` do not re-run them and are not
+   affected. Local checks on throwaway D1 databases:
+   - A DB with the old `0001` plus the old `0002` `ALTER TABLE` already applied and only
+     `0001`/`0002` recorded: `migrations apply` runs only `0003`/`0004` and exits 0.
+   - A DB where all tables already exist but `d1_migrations` was missing (the old failure
+     case): `migrations apply` runs all four and exits 0. Before the fix it failed at
+     `0002` with `duplicate column name: website_url`.
+   - Fresh DB: all four apply and exit 0. Re-running the `0003` and `0004` SQL files
+     also exits 0.
+   - Schema compare (`sqlite_master`, tables plus indexes): fresh, old-`0001`/`0002`
+     path, and no-history path are identical.
+   One known difference stays from before this fix: the app bootstrap in
+   `src/lib/db/client.ts` creates the same tables and columns but not the 0001
+   indexes. Running `migrations apply` afterward adds any missing indexes because they
+   use `CREATE INDEX IF NOT EXISTS`.
 
 **Verify after:** `GET https://<pages-url>/api/health` returns `{"ok":true,"database":"cloudflare-d1",...}`.
 
@@ -214,14 +261,25 @@ npm run typecheck
 npm run lint
 npm test                       # unit tests with mocked D1 and payment provider
 
-# UI click-through (needs a local dev server on port 3000; mocked/direct payments only)
+# UI click-through (needs a local dev server on port 3000; no remote data)
+# 1. direct_quote mode (default: no PayPal keys on the dev server)
 npm run dev -- --hostname 127.0.0.1 --port 3000
-E2E_BASE_URL=http://localhost:3000 npx playwright test e2e/guest-journey.spec.ts --workers=1
+E2E_BASE_URL=http://localhost:3000 npx playwright test --workers=1
+
+# 2. escrow mode (needs WORKING PayPal sandbox keys on the dev server)
+PAYPAL_CLIENT_ID=<sandbox-id> PAYPAL_CLIENT_SECRET=<sandbox-secret> PAYPAL_ENV=sandbox npm run dev -- --hostname 127.0.0.1 --port 3000
+E2E_BASE_URL=http://localhost:3000 E2E_PAYPAL_CONFIGURED=true npx playwright test --workers=1
 ```
 
 Notes for local runs:
 - Use `http://localhost:3000`, not `127.0.0.1:3000`. `next dev` treats the request origin as
   `localhost`, so same-origin API calls from `127.0.0.1` get `403 Cross-origin request refused`.
+- The specs have two payment modes (see `e2e/payments-mode.ts`). Without `E2E_PAYPAL_CONFIGURED`,
+  the specs check direct_quote: the pay button is hidden, the direct quote note is shown, and
+  `PATCH pay_escrow` returns 400. With `E2E_PAYPAL_CONFIGURED=true`, the escrow tests run.
+- The escrow tests need working PayPal sandbox keys. When keys are set, creating a fixed-price
+  booking calls PayPal Orders v2. Dummy keys make that call fail with 500, so booking creation
+  fails. Without keys, `PATCH pay_escrow` returns 400 and the pay button is hidden.
 - `E2E_CHROMIUM_PATH` can point to an already-installed Chromium executable if the Playwright
   revision is not downloaded.
 - The UI test creates throwaway `e2e_*@nomadhub.test` customers in the local D1 file and makes no

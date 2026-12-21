@@ -17,7 +17,7 @@ Neither line is pushed. Do not merge, push, or deploy until Aviv approves (A10).
 
 | Line | Branch | Commit | Ahead of `247b3f0` | Notes |
 | --- | --- | --- | --- | --- |
-| Buffy | `feat/escrow-cron-google-oauth-seo` | `efb1b15` | 13 commits | In this clone. Escrow cron, Google OAuth, curated FAQs, SEO pass, docs, payment wording, `colombase` project name. Pushed to origin on 21 Dec 2026. |
+| Buffy | `feat/escrow-cron-google-oauth-seo` | `250a567` | 11 commits ahead of origin | In this clone. `origin/main` (`605cc97`) merged in. Dry-run notification queue, read-only admin queue panel and tests, `0003`/`0004` migration fix (`bf477b2`), marketing draft bank and launch approval pack. |
 | Antigravity | `main` (local copy) | `e283747` | 1 commit | Not in this clone. `/api/bookings` 401 fix, zero-review guards, `migrations/0003_leads.sql`, SEO/canonical/`llms.txt` edits. |
 
 ### Integration status (21 Dec 2026)
@@ -31,11 +31,11 @@ Neither line is pushed. Do not merge, push, or deploy until Aviv approves (A10).
 - A7: partial. Pages `CRON_SECRET` is set. Worker `colombase-escrow-cron` is not deployed and has no secret yet.
 - A8: remaining. Stay `direct_quote` / PayPal sandbox until Aviv gives specific approval.
 - A9: remaining. Legal review needs Aviv and a Colombian lawyer.
-- A10: partial. Feature branch pushed. Antigravity `e283747` is not on origin or in this clone, so its line cannot be pushed or merged yet. CI `verify` has not run (workflow runs on PR to `main` or push to `main`).
+- A10: partial. Feature branch is 11 commits ahead of origin (`250a567`); Antigravity `e283747` is not on origin or in this clone, so its line cannot be pushed or merged yet. CI `verify` has not run (workflow runs on PR to `main` or push to `main`).
 - A11: remaining. PayPal merchant onboarding is Aviv-only.
 - A12: remaining. No `RESEND_API_KEY` exists on the Pages project.
 - A13: remaining. Provider outreach and commission need Aviv approval.
-- A14: remaining. `0003_leads.sql` is not in this clone and was not applied to remote D1.
+- A14: remaining. `0003_leads.sql` and `0004_notification_queue.sql` are in the repo and the chain is verified locally, but neither was applied to remote D1.
 
 Status words used below:
 - **Done locally** = changed on a branch; not pushed, not deployed.
@@ -56,12 +56,12 @@ Overlap and conflict risk (same files changed on both lines):
 - Canonical host differs: this branch falls back to `https://colombase.co` (`src/lib/seo.ts`); Antigravity smoke shows `colombase.pages.dev`. Pick one host after A2/A3.
 - `src/app/api/bookings/route.ts`: this branch changes booking create/list; Antigravity reports the unauthenticated `GET` 401 fix. Check both in one test.
 - `src/content/service-faq.ts` and `tests/seo.test.ts`: this branch only. No conflict expected, but re-run `tests/seo.test.ts` after the merge.
-- `migrations/0003_leads.sql`: Antigravity only, not in this clone. This branch has `0001_init.sql` and `0002_real_providers_and_paypal.sql`; no number clash, but remote D1 has not received `0003` (see A14).
+- `migrations/0003_leads.sql` and `0004_notification_queue.sql`: both are in the repo now (merged from `origin/main` `605cc97`). `0002` is a no-op because `0001` now creates `providers.website_url` (commit `bf477b2`). Remote D1 still has not received `0003`/`0004` (see A14).
 - Provider cards and profile pages (zero-review stars): Antigravity only. Keep this branch's FAQ/price tests green after merge.
 
 Recommended integration order (Aviv approves A10 first):
 1. Push Antigravity `main` (`e283747`), or open a PR for it. Let CI `verify` run on Ubuntu.
-2. Push this branch `feat/escrow-cron-google-oauth-seo` (`596338d`) and open a PR to `main`.
+2. Push this branch `feat/escrow-cron-google-oauth-seo` (`250a567`) and open a PR to `main`.
 3. Merge `main` into this branch first. Resolve conflicts in the shared SEO, `llms.txt`, and bookings files. Pick one canonical host (A2/A3) and one price/payment wording.
 4. Re-run `npm run typecheck`, `npm run lint`, `npm test`. Confirm `tests/seo.test.ts` passes and unauthenticated `GET /api/bookings` returns 401.
 5. Merge this branch to `main` (one history). Deploy once after A1–A9. Apply `0003_leads.sql` after Aviv approval (A14).
@@ -81,11 +81,11 @@ Recommended integration order (Aviv approves A10 first):
 | A7 | Cron worker parity | Set `CRON_PAGES_URL=https://colombase.co` and the same `CRON_SECRET` value in the Pages project and `workers/escrow-cron`. | With a different secret, the daily auto-release worker gets 401 (or 503 when Pages has no `CRON_SECRET`), and held escrow never auto-releases. |
 | A8 | Payment provider | **PayPal first** (sandbox, then live). Keep Stripe Connect and Wompi/PayU as later additions. | PayPal is the only live-ready flow in current code (`PAYPAL_*` env vars and `/api/payments/paypal`). It supports USD pricing, which matches the site. Stripe Connect is legacy and not wired to checkout. Wompi/PayU are not implemented and would need a new adapter plus COP pricing decisions. Start with the lowest-code path to real money. |
 | A9 | Legal review | Colombian lawyer reviews Terms, Privacy, Cancellation, Accessibility, escrow rules, Ley 1581 data handling, and provider verification wording before live payments. | Legal review is a hard gate for real payments and consumer protection. Keep "Draft" labels until approved. |
-| A10 | Push branch and run Linux/CI `pages:build` | Aviv approves push of `feat/escrow-cron-google-oauth-seo`, opens PR to `main`, and lets the `verify` job run on Ubuntu. | Windows cannot create the symlinks that `next-on-pages` needs without Developer Mode/admin. CI on Ubuntu is the real build proof. |
+| A10 | Push branch and run Linux/CI `pages:build` | Aviv approves push of `feat/escrow-cron-google-oauth-seo` (`250a567`, 11 ahead), opens PR to `main`, and lets the `verify` job run on Ubuntu. | Windows cannot create the symlinks that `next-on-pages` needs without Developer Mode/admin. CI on Ubuntu is the real build proof. |
 | A11 | PayPal merchant onboarding | Business PayPal account, merchant verification, bank payout setup, REST app keys (`sandbox` first). | Only Aviv can complete merchant checks and see live keys. |
 | A12 | Email delivery (Resend), or stay in-app | Optional for first revenue: set `RESEND_API_KEY` and `EMAIL_FROM`, and add the Resend DNS records for the sending domain. | Without Resend, booking links show in-app only. No real email is needed to take a first payment. |
 | A13 | Provider outreach and commission | Confirm the 12% platform fee and which providers Aviv will contact first. Outreach comes from Aviv's own account. | No code sends outreach. Providers must be live and reachable before a customer can pay. |
-| A14 | Approve and apply `migrations/0003_leads.sql` | Review Antigravity's `0003_leads.sql` after merge, then apply it to remote D1. It zeroes rating rows for providers with no reviews. | The file is not in this clone and was not applied to remote D1. Deploy-time step; needs Aviv approval. |
+| A14 | Approve and apply `migrations/0003_leads.sql` and `0004_notification_queue.sql` | Review the files now in the repo, then apply them to remote D1. `0003` zeroes rating rows for providers with no reviews. `0004` creates the dry-run queue only; it adds no rows and sends nothing. | Both files are in the repo. The chain was checked locally on a fresh D1, an already-applied `0001`/`0002` DB, and a DB with no `d1_migrations` history. Deploy-time step; needs Aviv approval. |
 
 ### Recommended order for Aviv decisions
 
@@ -102,8 +102,8 @@ Done in this branch already:
 
 | # | Work | Status |
 | --- | --- | --- |
-| B1 | Mocked bundle checkout UI tests (`e2e/bundle-checkout.spec.ts`) | Done — 5/5 pass locally |
-| B2 | Guest journey E2E (`e2e/guest-journey.spec.ts`) | Done — 4/4 pass locally |
+| B1 | Bundle checkout UI tests (`e2e/bundle-checkout.spec.ts`) | Done — covers direct_quote (pay button hidden, pay_escrow 400) and escrow mode (gated on `E2E_PAYPAL_CONFIGURED=true`) |
+| B2 | Guest journey E2E (`e2e/guest-journey.spec.ts`) | Done — covers direct_quote (pay button hidden, pay_escrow 400) and escrow mode (gated on `E2E_PAYPAL_CONFIGURED=true`) |
 | B3 | Curated localized FAQs for all 10 categories plus bundles, with visible section + `FAQPage` JSON-LD | Done — covered in `tests/seo.test.ts`; prices checked against seed data |
 | B4 | Sitemap cleanup, OG alternate locales, legal/cancel metadata, `llms.txt` absolute URLs | Done |
 | B5 | Booking message network error handling | Done |

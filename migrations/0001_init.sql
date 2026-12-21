@@ -84,6 +84,7 @@ CREATE TABLE IF NOT EXISTS providers (
   availability_note TEXT NOT NULL DEFAULT 'Mon-Fri 9:00-18:00 COT',
   available INTEGER NOT NULL DEFAULT 1,
   whatsapp_phone TEXT,
+  website_url TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );

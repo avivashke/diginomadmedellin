@@ -184,6 +184,24 @@ export interface ProviderDocumentRow {
   uploaded_at: string;
 }
 
+export type NotificationQueueStatus = "dry_run" | "queued" | "sent" | "failed";
+
+export interface NotificationQueueRow {
+  id: string;
+  booking_id: string;
+  channel: "email" | "whatsapp";
+  recipient_role: "provider" | "customer" | "admin";
+  recipient_email: string | null;
+  template_key: string;
+  subject: string;
+  body: string;
+  status: NotificationQueueStatus;
+  created_at: string;
+  booking_title?: string | null;
+  booking_status?: string | null;
+  booking_escrow_status?: string | null;
+}
+
 export interface LeadInquiryRow {
   id: string;
   full_name: string;
@@ -202,7 +220,10 @@ export interface LeadInquiryRow {
   created_at: string;
 }
 
-export interface NotificationQueueRow {
+
+
+// Enqueue-only row shape (migration 0004 on remote D1).
+export interface EnqueueQueueRow {
   id: string;
   channel: "email" | "whatsapp";
   recipient: string;

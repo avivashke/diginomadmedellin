@@ -168,6 +168,8 @@ const SCHEMA_STATEMENTS = [
     id TEXT PRIMARY KEY, actor_id TEXT, action TEXT NOT NULL, entity_type TEXT NOT NULL,
     entity_id TEXT, metadata_json TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
+  // Deliberately absent: the app writes no rows to this queue.
+  // Enqueue-only rows are created by migration 0004 on remote D1.
   `CREATE TABLE IF NOT EXISTS lead_inquiries (
     id TEXT PRIMARY KEY, full_name TEXT NOT NULL, email TEXT NOT NULL, whatsapp_phone TEXT,
     provider_id TEXT REFERENCES providers(id), service_id TEXT REFERENCES services(id),
@@ -175,13 +177,6 @@ const SCHEMA_STATEMENTS = [
     title TEXT NOT NULL, notes TEXT NOT NULL, preferred_date TEXT,
     locale TEXT NOT NULL DEFAULT 'en', status TEXT NOT NULL DEFAULT 'new',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
-  )`,
-  `CREATE TABLE IF NOT EXISTS notification_queue (
-    id TEXT PRIMARY KEY, channel TEXT NOT NULL DEFAULT 'email', recipient TEXT NOT NULL,
-    reply_to TEXT, subject TEXT NOT NULL, body_html TEXT NOT NULL,
-    entity_type TEXT NOT NULL, entity_id TEXT, status TEXT NOT NULL DEFAULT 'queued',
-    attempts INTEGER NOT NULL DEFAULT 0, last_error TEXT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')), processed_at TEXT
   )`,
 ];
 
