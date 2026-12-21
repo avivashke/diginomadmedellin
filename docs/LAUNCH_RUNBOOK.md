@@ -8,19 +8,22 @@ Legend:
 - **Verify after** = Buffy can check it from the repo or with read-only commands once Aviv does the step.
 - Secret **names** only. Never paste secret values in chat or commits.
 
-Current branch: `feat/escrow-cron-google-oauth-seo`.
+Current branch: `feat/escrow-cron-google-oauth-seo` (`596338d`).
+Second local line: Antigravity `main` (`e283747`, not in this clone).
+See `docs/REVENUE_CHECKLIST.md` section 0 for the branch state, overlap risks, and integration order.
 
 ---
 
 ## 0. Pre-flight (Aviv only, then Buffy verifies)
 
-1. Aviv approves a push of the branch, then opens a PR to `main` or fast-forwards `main`.
-2. CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests, and `npm run pages:build` on Ubuntu. It must pass before deploy.
-3. Confirm the Cloudflare Pages project name. Files disagree today:
+1. Aviv approves a push of both local lines: first Antigravity `main` (`e283747`), then `feat/escrow-cron-google-oauth-seo` (`596338d`).
+2. Merge `main` into the feature branch, resolve conflicts in the shared SEO, `llms.txt`, and bookings files, and pick one canonical host. Then open a PR to `main` or fast-forward `main`.
+3. CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests, and `npm run pages:build` on Ubuntu. It must pass before deploy.
+4. Confirm the Cloudflare Pages project name. Files disagree today:
    - `docs/DEPLOY.md` says `colombase`.
    - `package.json` (`pages:deploy`) and `.github/workflows/ci.yml` default to `nomadhub-colombia`.
    - Pick one name and use it in every step below.
-4. Confirm the GitHub repo secrets and variables that CI deploy reads:
+5. Confirm the GitHub repo secrets and variables that CI deploy reads:
    - Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
    - Variables: `CLOUDFLARE_PAGES_PROJECT`, `CLOUDFLARE_D1_DATABASE_NAME`.
    - Without the two secrets, CI skips deploy (verify job still runs).
@@ -77,6 +80,7 @@ build time from `NEXT_PUBLIC_APP_URL`.
    npx wrangler d1 migrations apply nomadhub-db --remote
    ```
    The app also bootstraps tables and seed data on the first request (`/api/health`).
+   After the merge, Antigravity's `migrations/0003_leads.sql` is part of the repo. Apply it only after Aviv approves (A14). It zeroes rating rows for providers with no reviews.
 
 **Verify after:** `GET https://<pages-url>/api/health` returns `{"ok":true,"database":"cloudflare-d1",...}`.
 
@@ -114,7 +118,7 @@ Payments and login:
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 
 Email and notifications (optional at first; without them links show in-app only):
-- `RESEND_API_KEY`, `EMAIL_FROM`.
+- `RESEND_API_KEY`, `EMAIL_FROM`, plus the Resend DNS records for the sending domain (A12).
 
 Optional / later:
 - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (not wired to a live flow in current code).
@@ -194,6 +198,7 @@ credentials and merchant status.
 Run in this order on the live domain:
 
 1. `GET https://colombase.co/api/health` → `ok: true`, `paymentsMode` is `paypal` when keys are set.
+   `GET /api/bookings` without login returns 401. Provider cards and profiles with `review_count` 0 hide stars.
 2. `GET https://colombase.co/robots.txt` and `sitemap.xml` show the custom domain.
 3. Open `/en`, `/he` (RTL), `/es`, `/en/providers`, one provider profile, `/en/bundles`.
 4. Sign up a test customer with a real email; verify the email arrives (or in-app link), then log in.
