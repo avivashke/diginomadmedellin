@@ -1,6 +1,6 @@
--- Migration 0004: Dry-run lead notification queue
--- Rows here are rendered from a template and stored only. Nothing in this
--- queue is sent to any external service while status = 'dry_run'.
+-- Migration 0004: Dry-run notification queue (request-only, live sends off)
+-- Rows are rendered from a template and stored only. Nothing in this queue is
+-- sent to any external service while status = 'dry_run'.
 CREATE TABLE IF NOT EXISTS notification_queue (
   id TEXT PRIMARY KEY,
   booking_id TEXT NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,

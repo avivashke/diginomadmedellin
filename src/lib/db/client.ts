@@ -34,6 +34,7 @@ export interface CloudflareEnv {
   CRON_SECRET?: string;
   OPENAI_API_KEY?: string;
   OPENAI_MODEL?: string;
+  NOTIFICATION_QUEUE_ENABLED?: string;
 }
 
 export function getEnv(): CloudflareEnv {
@@ -167,14 +168,8 @@ const SCHEMA_STATEMENTS = [
     id TEXT PRIMARY KEY, actor_id TEXT, action TEXT NOT NULL, entity_type TEXT NOT NULL,
     entity_id TEXT, metadata_json TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
-  `CREATE TABLE IF NOT EXISTS notification_queue (
-    id TEXT PRIMARY KEY, booking_id TEXT NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
-    channel TEXT NOT NULL DEFAULT 'email' CHECK (channel IN ('email','whatsapp')),
-    recipient_role TEXT NOT NULL DEFAULT 'provider' CHECK (recipient_role IN ('provider','customer','admin')),
-    recipient_email TEXT, template_key TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'dry_run' CHECK (status IN ('dry_run','queued','sent','failed')),
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-  )`,
+  // Deliberately absent: the app writes no rows to this queue.
+  // Enqueue-only rows are created by migration 0004 on remote D1.
   `CREATE TABLE IF NOT EXISTS lead_inquiries (
     id TEXT PRIMARY KEY, full_name TEXT NOT NULL, email TEXT NOT NULL, whatsapp_phone TEXT,
     provider_id TEXT REFERENCES providers(id), service_id TEXT REFERENCES services(id),

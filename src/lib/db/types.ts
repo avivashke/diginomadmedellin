@@ -219,3 +219,22 @@ export interface LeadInquiryRow {
   status: "new" | "contacted" | "quoted" | "converted" | "closed";
   created_at: string;
 }
+
+
+
+// Enqueue-only row shape (migration 0004 on remote D1).
+export interface EnqueueQueueRow {
+  id: string;
+  channel: "email" | "whatsapp";
+  recipient: string;
+  reply_to: string | null;
+  subject: string;
+  body_html: string;
+  entity_type: string;
+  entity_id: string | null;
+  status: "queued" | "dry_run" | "sent" | "failed" | "skipped";
+  attempts: number;
+  last_error: string | null;
+  created_at: string;
+  processed_at: string | null;
+}

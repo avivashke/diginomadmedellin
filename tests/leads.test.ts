@@ -2,7 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockGetCurrentUser = vi.fn();
 const mockAll = vi.fn();
-const mockPrepare = vi.fn(() => ({ all: mockAll }));
+const mockRun = vi.fn();
+const mockFirst = vi.fn();
+const mockPrepare = vi.fn(() => ({
+  all: mockAll,
+  bind: vi.fn(() => ({
+    first: mockFirst,
+    run: mockRun,
+  })),
+}));
+const mockEnqueueNotification = vi.fn();
 
 vi.mock("@/lib/auth/session", () => ({
   getCurrentUser: () => mockGetCurrentUser(),
@@ -15,7 +24,36 @@ vi.mock("@/lib/db/client", () => ({
   getEnvVar: () => undefined,
 }));
 
-import { GET } from "@/app/api/leads/route";
+vi.mock("@/lib/db/queries", () => ({
+  logAudit: vi.fn(async () => {}),
+}));
+
+vi.mock("@/lib/notifications", () => ({
+  getAppBaseUrl: () => "https://colombase.pages.dev",
+}));
+
+vi.mock("@/lib/notifications/queue", () => ({
+  enqueueNotification: (...args: unknown[]) => mockEnqueueNotification(...args),
+}));
+
+import { GET, POST } from "@/app/api/leads/route";
+
+function makeLeadRequest(
+  body: unknown,
+  opts: { ip?: string; origin?: string; rawBody?: string; headers?: Record<string, string> } = {}
+): Request {
+  const payload = opts.rawBody ?? JSON.stringify(body);
+  return new Request("https://colombase.pages.dev/api/leads", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      origin: opts.origin ?? "https://colombase.pages.dev",
+      "cf-connecting-ip": opts.ip ?? `198.51.100.${Math.floor(Math.random() * 200) + 1}`,
+      ...(opts.headers ?? {}),
+    },
+    body: payload,
+  });
+}
 
 describe("GET /api/leads (Admin Lead Inbox)", () => {
   beforeEach(() => {
@@ -71,5 +109,119 @@ describe("GET /api/leads (Admin Lead Inbox)", () => {
     expect(data.leads).toHaveLength(1);
     expect(data.leads[0]?.id).toBe("lead_test_1");
     expect(data.leads[0]?.title).toContain("ExpatGroup Medellín");
+  });
+});
+
+describe("POST /api/leads (Abuse Defences)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("refuses cross-origin requests with 403", async () => {
+    const req = makeLeadRequest(
+      { fullName: "Alice", email: "alice@example.com", notes: "Visa help please" },
+      { origin: "https://evil.example" }
+    );
+    const res = await POST(req);
+    expect(res.status).toBe(403);
+    expect(mockPrepare).not.toHaveBeenCalled();
+  });
+
+  it("rejects oversized payloads (> 8192 bytes) with 413", async () => {
+    const hugeNotes = "x".repeat(9000);
+    const req = makeLeadRequest({
+      fullName: "Alice",
+      email: "alice@example.com",
+      notes: hugeNotes,
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(413);
+    expect(mockPrepare).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed JSON with 400", async () => {
+    const req = makeLeadRequest(null, { rawBody: "{bad json" });
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+    expect(mockPrepare).not.toHaveBeenCalled();
+  });
+
+  it("rejects whitespace-only fullName/notes with 400", async () => {
+    const req = makeLeadRequest({
+      fullName: "   ",
+      email: "alice@example.com",
+      notes: "    ",
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+    expect(mockPrepare).not.toHaveBeenCalled();
+  });
+
+  it("silently drops honeypot bot submissions without DB writes or emails", async () => {
+    const req = makeLeadRequest({
+      fullName: "Bot User",
+      email: "bot@example.com",
+      notes: "Automated spam inquiry",
+      website: "https://spam.example",
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const data = (await res.json()) as { ok: boolean; ignored?: boolean };
+    expect(data.ok).toBe(true);
+    expect(data.ignored).toBe(true);
+    expect(mockPrepare).not.toHaveBeenCalled();
+    expect(mockEnqueueNotification).not.toHaveBeenCalled();
+  });
+
+  it("enforces 10 requests/min rate limit with 429", async () => {
+    const ip = "203.0.113.77";
+    for (let i = 0; i < 10; i++) {
+      const req = makeLeadRequest(
+        {
+          fullName: "Valid User",
+          email: "valid@example.com",
+          notes: "Need help with visa",
+          website: "honeypot-skip-db",
+        },
+        { ip }
+      );
+      const res = await POST(req);
+      expect(res.status).toBe(200);
+    }
+    const blocked = await POST(
+      makeLeadRequest(
+        { fullName: "Valid User", email: "valid@example.com", notes: "11th request" },
+        { ip }
+      )
+    );
+    expect(blocked.status).toBe(429);
+  });
+
+  it("persists a valid provider quote lead and enqueues admin + customer notifications without sending", async () => {
+    mockFirst.mockResolvedValue({
+      id: "prov_expat",
+      display_name: "ExpatGroup Medellín",
+      starting_price_cents: 45000,
+    });
+    mockRun.mockResolvedValue({ success: true });
+    mockEnqueueNotification.mockResolvedValue("nq_test_1");
+
+    const req = makeLeadRequest({
+      fullName: "Dana Cohen",
+      email: "dana@example.com",
+      whatsappPhone: "+972501234567",
+      inquiryType: "quote",
+      providerId: "prov_expat",
+      notes: "Need Digital Nomad Visa help in El Poblado",
+      locale: "he",
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const data = (await res.json()) as { ok: boolean; leadId?: string };
+    expect(data.ok).toBe(true);
+    expect(data.leadId).toMatch(/^lead_/);
+    expect(mockRun).toHaveBeenCalledTimes(1);
+    expect(mockEnqueueNotification).toHaveBeenCalledTimes(2);
   });
 });
