@@ -102,8 +102,8 @@ Done in this branch already:
 
 | # | Work | Status |
 | --- | --- | --- |
-| B1 | Mocked bundle checkout UI tests (`e2e/bundle-checkout.spec.ts`) | Done — 5/5 pass locally |
-| B2 | Guest journey E2E (`e2e/guest-journey.spec.ts`) | Done — 4/4 pass locally |
+| B1 | Bundle checkout UI tests (`e2e/bundle-checkout.spec.ts`) | Done — covers direct_quote (pay button hidden, pay_escrow 400) and escrow mode (gated on `E2E_PAYPAL_CONFIGURED=true`) |
+| B2 | Guest journey E2E (`e2e/guest-journey.spec.ts`) | Done — covers direct_quote (pay button hidden, pay_escrow 400) and escrow mode (gated on `E2E_PAYPAL_CONFIGURED=true`) |
 | B3 | Curated localized FAQs for all 10 categories plus bundles, with visible section + `FAQPage` JSON-LD | Done — covered in `tests/seo.test.ts`; prices checked against seed data |
 | B4 | Sitemap cleanup, OG alternate locales, legal/cancel metadata, `llms.txt` absolute URLs | Done |
 | B5 | Booking message network error handling | Done |

@@ -1,8 +1,18 @@
 import { expect, test, type Page, type Locator, type APIRequestContext } from "@playwright/test";
+import {
+  DIRECT_QUOTE_NOTE,
+  DIRECT_QUOTE_ONLY,
+  ESCROW_MODE,
+  ESCROW_SANDBOX_ONLY,
+  PAY_BUTTON,
+  patchPayEscrow,
+} from "./payments-mode";
 
 // Secret-free bundle checkout click-through against a local dev server.
-// Uses a throwaway local signup account and the built-in mock payment tracker.
-// No live PayPal, Stripe, email, or remote data is contacted.
+// Uses a throwaway local signup account. No live PayPal, Stripe, email, or remote data is contacted.
+// Two modes (see e2e/payments-mode.ts):
+// - default: direct_quote. No pay button, and pay_escrow is refused with 400.
+// - E2E_PAYPAL_CONFIGURED=true: escrow mode with the built-in mock tracker.
 
 const BUNDLE_BUTTON = /Book Bundle — \$/;
 const FORM_SUBMIT = "Confirm & Hold Escrow";
@@ -74,10 +84,11 @@ async function assertNoHorizontalOverflow(page: Page) {
 test.describe.configure({ timeout: 120_000 });
 
 test.describe("Bundle checkout (local, mocked payments)", () => {
-  test("desktop: login return -> validation -> double-click creates one booking -> escrow -> notices", async ({
+  test("escrow mode desktop: login return -> validation -> double-click creates one booking -> escrow -> notices", async ({
     page,
     request,
   }) => {
+    test.skip(!ESCROW_MODE, ESCROW_SANDBOX_ONLY);
     const account = await newAccount(request);
     await page.setViewportSize({ width: 1280, height: 900 });
 
@@ -251,10 +262,11 @@ test.describe("Bundle checkout (local, mocked payments)", () => {
     await expect(page.getByText("Escrow: unpaid")).toBeVisible();
   });
 
-  test("mobile (390x844): bundle form, payment failure retry, and no horizontal overflow", async ({
+  test("escrow mode mobile (390x844): bundle form, payment failure retry, and no horizontal overflow", async ({
     page,
     request,
   }) => {
+    test.skip(!ESCROW_MODE, ESCROW_SANDBOX_ONLY);
     const account = await newAccount(request);
     await page.setViewportSize({ width: 390, height: 844 });
     await login(page, account);
@@ -323,14 +335,70 @@ test.describe("Bundle checkout (local, mocked payments)", () => {
     await retryClick(form.getByRole("button", { name: FORM_SUBMIT }), async () => {
       await page.waitForURL(/\/en\/bookings\/bk_[a-z0-9]+/, { timeout: 6_000 });
     });
+    const bookingId = new URL(page.url()).pathname.split("/").pop()!;
 
-    await page.context().clearCookies();
-    const payButton = page.getByRole("button", { name: /Pay & Hold in Escrow/ });
-    await retryClick(payButton, async () => {
-      await expect(page.getByText("Your session expired. Please log in again.")).toBeVisible({
-        timeout: 3_000,
+    if (ESCROW_MODE) {
+      await page.context().clearCookies();
+      const payButton = page.getByRole("button", { name: PAY_BUTTON });
+      await retryClick(payButton, async () => {
+        await expect(page.getByText("Your session expired. Please log in again.")).toBeVisible({
+          timeout: 3_000,
+        });
       });
+      await expect(page.getByText("Escrow: unpaid")).toBeVisible();
+    } else {
+      await expect(page.getByRole("button", { name: PAY_BUTTON })).toHaveCount(0);
+      await expect(page.getByText(DIRECT_QUOTE_NOTE)).toBeVisible();
+      await page.context().clearCookies();
+      const res = await patchPayEscrow(page, bookingId);
+      expect(res.status).toBe(401);
+    }
+  });
+
+  test("direct_quote desktop: bundle request hides the pay button and rejects pay_escrow", async ({
+    page,
+    request,
+  }) => {
+    test.skip(ESCROW_MODE, DIRECT_QUOTE_ONLY);
+    const account = await newAccount(request);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await login(page, account);
+    await page.goto("/en/bundles");
+
+    const firstBundleButton = page.getByRole("button", { name: BUNDLE_BUTTON }).first();
+    const bundleTitle = await firstBundleButton.evaluate(
+      (el) => el.closest("div.flex.flex-col")?.querySelector("h2")?.textContent?.trim() ?? ""
+    );
+    expect(bundleTitle.length).toBeGreaterThan(0);
+    const form = page.locator("form").filter({ has: page.getByRole("button", { name: FORM_SUBMIT }) });
+    await retryClick(firstBundleButton, async () => {
+      await expect(form).toBeVisible({ timeout: 1_500 });
     });
+    await form.locator('input:not([type="date"])').fill(`Bundle direct quote ${Date.now()}`);
+    await retryClick(form.getByRole("button", { name: FORM_SUBMIT }), async () => {
+      await page.waitForURL(/\/en\/bookings\/bk_[a-z0-9]+/, { timeout: 6_000 });
+    });
+    const bookingId = new URL(page.url()).pathname.split("/").pop()!;
+
+    // Bundle booking starts as a request with unpaid escrow and the chosen bundle.
+    await expect(page.getByRole("heading", { name: `Bundle: ${bundleTitle}` })).toBeVisible();
+    await expect(page.getByText("Status: requested")).toBeVisible();
     await expect(page.getByText("Escrow: unpaid")).toBeVisible();
+    await expect(page.getByText("Platform fee (12%)")).toBeVisible();
+
+    // No online payment in direct_quote mode: button hidden, note shown.
+    await expect(page.getByRole("button", { name: PAY_BUTTON })).toHaveCount(0);
+    await expect(page.getByText(DIRECT_QUOTE_NOTE)).toBeVisible();
+
+    // The API refuses pay_escrow even if a client sends it directly.
+    const res = await patchPayEscrow(page, bookingId);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain("Online payment is not enabled yet");
+
+    // Nothing changed: the booking is still a request with unpaid escrow.
+    await page.reload();
+    await expect(page.getByText("Status: requested")).toBeVisible();
+    await expect(page.getByText("Escrow: unpaid")).toBeVisible();
+    await expect(page.getByRole("button", { name: PAY_BUTTON })).toHaveCount(0);
   });
 });

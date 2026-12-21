@@ -214,14 +214,25 @@ npm run typecheck
 npm run lint
 npm test                       # unit tests with mocked D1 and payment provider
 
-# UI click-through (needs a local dev server on port 3000; mocked/direct payments only)
+# UI click-through (needs a local dev server on port 3000; no remote data)
+# 1. direct_quote mode (default: no PayPal keys on the dev server)
 npm run dev -- --hostname 127.0.0.1 --port 3000
-E2E_BASE_URL=http://localhost:3000 npx playwright test e2e/guest-journey.spec.ts --workers=1
+E2E_BASE_URL=http://localhost:3000 npx playwright test --workers=1
+
+# 2. escrow mode (needs WORKING PayPal sandbox keys on the dev server)
+PAYPAL_CLIENT_ID=<sandbox-id> PAYPAL_CLIENT_SECRET=<sandbox-secret> PAYPAL_ENV=sandbox npm run dev -- --hostname 127.0.0.1 --port 3000
+E2E_BASE_URL=http://localhost:3000 E2E_PAYPAL_CONFIGURED=true npx playwright test --workers=1
 ```
 
 Notes for local runs:
 - Use `http://localhost:3000`, not `127.0.0.1:3000`. `next dev` treats the request origin as
   `localhost`, so same-origin API calls from `127.0.0.1` get `403 Cross-origin request refused`.
+- The specs have two payment modes (see `e2e/payments-mode.ts`). Without `E2E_PAYPAL_CONFIGURED`,
+  the specs check direct_quote: the pay button is hidden, the direct quote note is shown, and
+  `PATCH pay_escrow` returns 400. With `E2E_PAYPAL_CONFIGURED=true`, the escrow tests run.
+- The escrow tests need working PayPal sandbox keys. When keys are set, creating a fixed-price
+  booking calls PayPal Orders v2. Dummy keys make that call fail with 500, so booking creation
+  fails. Without keys, `PATCH pay_escrow` returns 400 and the pay button is hidden.
 - `E2E_CHROMIUM_PATH` can point to an already-installed Chromium executable if the Playwright
   revision is not downloaded.
 - The UI test creates throwaway `e2e_*@nomadhub.test` customers in the local D1 file and makes no
