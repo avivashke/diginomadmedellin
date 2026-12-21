@@ -103,6 +103,10 @@ Required for a safe production launch:
 - `NEXT_PUBLIC_APP_URL` — final origin (build and runtime).
 - `ADMIN_EMAIL` — owner admin email.
 - `ADMIN_SETUP_CODE` — one-time admin claim code.
+  The claim flow needs an admin profile with this email (`password_hash = 'UNCLAIMED'`).
+  The code creates it only when `ALLOW_ADMIN_BOOTSTRAP=true` is set and `/api/health` is requested.
+  Set `ALLOW_ADMIN_BOOTSTRAP=true` for one request, then remove it after the one-time claim.
+  Without it, the claim flow returns 404 "Admin profile not found".
 - `CRON_SECRET` — random 32+ chars; must match the worker secret in step 6.
 
 Payments and login:
@@ -114,7 +118,8 @@ Email and notifications (optional at first; without them links show in-app only)
 
 Optional / later:
 - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (not wired to a live flow in current code).
-- `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`.
+- `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`
+  (webhook POST answers 503 without `WHATSAPP_APP_SECRET`; it verifies `X-Hub-Signature-256`).
 - `OPENAI_API_KEY`, `OPENAI_MODEL`.
 - `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`.
 
