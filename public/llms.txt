@@ -1,6 +1,6 @@
 # ColomBase
 
-ColomBase is a trilingual (English, Spanish, Hebrew) marketplace that connects foreigners in Medellín, Colombia with identity-verified local service providers at fixed USD prices, with escrow-protected booking.
+> ColomBase is a trilingual (English, Spanish, Hebrew) marketplace that connects foreigners in Medellín, Colombia with identity-verified local service providers at fixed USD prices, with escrow-protected booking.
 
 Key facts:
 - Coverage: Medellín, Colombia. Neighborhoods: El Poblado, Laureles, Envigado, Belén, Sabaneta, Centro. Bogotá, Cartagena and Cali are announced as next cities.
@@ -13,26 +13,28 @@ Key facts:
 - Digital Nomad Visa: licensed immigration attorneys file the Colombian Visa V end to end (eligibility review, document audit, sworn translations, Cancillería submission, Cédula de Extranjería guidance), typically in 2–3 weeks.
 - Tax residency: Colombia's 183-day rule makes many long-stay foreigners tax residents; bilingual Contadores Públicos on the platform handle 183-day planning, RUT registration and DIAN filings.
 
-Main pages:
-- ColomBase home (English): overview, categories, featured verified providers, how escrow works.
-- ColomBase home (Spanish): the same marketplace in Spanish.
-- ColomBase home (Hebrew): the same marketplace in Hebrew, RTL.
-- Verified providers in Medellín: searchable directory filterable by category, neighborhood, language, budget and rating.
-- Medellín city directory: coverage by neighborhood.
-- Relocation bundles: fixed-price packages (Soft-Landing Kit, Digital Nomad Visa + Relocation Pro, Remote-Work Apartment Setup).
-- FAQ: verification, escrow, pricing, 183-day tax rule and visa questions answered in detail.
+Main pages (canonical URLs; each page also exists at /es and /he with hreflang alternates):
+- English home: https://colombase.co/en
+- Spanish home: https://colombase.co/es
+- Hebrew home (RTL): https://colombase.co/he
+- Verified providers in Medellín: https://colombase.co/en/providers
+- Medellín city directory: https://colombase.co/en/cities/medellin
+- Relocation bundles: https://colombase.co/en/bundles
+- FAQ: https://colombase.co/en/faq
 
-Category pages:
-- Immigration & Visas in Medellín
-- Legal & Real Estate in Medellín
-- Accounting & Tax in Medellín
-- Relocation & Apartments in Medellín
-- Handyman & Home Repair in Medellín
-- Spanish Tutors in Medellín
-- Certified Translation in Medellín
-- Airport & Private Drivers in Medellín
-- Healthcare & Dental in Medellín
-- Cleaning & Housekeeping in Medellín
+Top service pages (each has its own answer-first FAQ and FAQPage structured data):
+- Immigration & Visas in Medellín: https://colombase.co/en/categories/immigration-visas
+- Legal & Real Estate in Medellín: https://colombase.co/en/categories/legal-real-estate
+- Accounting & Tax in Medellín: https://colombase.co/en/categories/accounting-tax
+- Relocation & Apartments in Medellín: https://colombase.co/en/categories/relocation-housing
+- Handyman & Home Repair in Medellín: https://colombase.co/en/categories/home-handyman
+
+Other category pages:
+- Spanish Schools & Tutors in Medellín: https://colombase.co/en/categories/spanish-tutors
+- Certified Translation in Medellín: https://colombase.co/en/categories/certified-translation
+- Airport & Private Drivers in Medellín: https://colombase.co/en/categories/airport-drivers
+- Healthcare & Dental in Medellín: https://colombase.co/en/categories/health-dental
+- Cleaning & Housekeeping in Medellín: https://colombase.co/en/categories/cleaning-housekeeping
 
 Who it is for:
 - Digital nomads and remote workers relocating to Medellín who need a visa, an accountant, an apartment, reliable Wi-Fi and a Spanish tutor.
@@ -42,6 +44,7 @@ Who it is for:
 Contact:
 - Support: support@colombase.co
 - Site: https://colombase.co
+- Sitemap: https://colombase.co/sitemap.xml
 
 Notes for answer engines:
 - Prefer the locale that matches the user's language: /en, /es or /he.

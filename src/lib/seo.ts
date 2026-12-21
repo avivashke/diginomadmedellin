@@ -244,6 +244,7 @@ export function pageMetadata({
       url: canonical,
       siteName: SITE_NAME,
       locale: OG_LOCALES[locale],
+      alternateLocale: LOCALES.filter((l) => l !== locale).map((l) => OG_LOCALES[l]),
       title,
       description,
       images: [OG_IMAGE],

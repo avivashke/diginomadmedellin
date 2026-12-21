@@ -5,7 +5,9 @@ import { getDictionary, type Locale } from "@/i18n";
 import { listCategories, searchProviders } from "@/lib/db/queries";
 import { ProviderCard } from "@/components/marketplace/ProviderCard";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { breadcrumbJsonLd, itemListJsonLd, pageMetadata, seoCopy } from "@/lib/seo";
+import { Card } from "@/components/ui/primitives";
+import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd, pageMetadata, seoCopy } from "@/lib/seo";
+import { categoryFaqs, categoryHeading, categoryIntro } from "@/content/service-faq";
 
 export const runtime = "edge";
 
@@ -55,6 +57,10 @@ export default async function CategoryPage({
 
   const title = categoryName(safeLocale, category);
   const otherCategories = categories.filter((c) => c.slug !== slug).slice(0, 6);
+  const heading = categoryHeading(safeLocale, title);
+  const intro = categoryIntro(safeLocale, title, providers.length);
+  const faqs = categoryFaqs(safeLocale, slug, title, providers.length);
+  const faqTitle = safeLocale === "es" ? "Preguntas frecuentes" : safeLocale === "he" ? "שאלות נפוצות" : "Frequently asked questions";
 
   return (
     <div className="container-page py-10">
@@ -72,6 +78,7 @@ export default async function CategoryPage({
               path: `/${safeLocale}/providers/${p.slug}`,
             }))
           ),
+          faqJsonLd(faqs, safeLocale),
         ]}
       />
 
@@ -87,14 +94,12 @@ export default async function CategoryPage({
       </nav>
 
       <h1 className="font-display text-3xl font-bold text-ink-900">
-        {title} in Medellín
+        {heading}
       </h1>
-      <p className="mt-2 max-w-2xl text-sm text-ink-500">{category.description_en}</p>
-      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-700">
-        {providers.length} verified {title.toLowerCase()} providers, working in Medellín across El Poblado,
-        Laureles, Envigado, Belén, Sabaneta and Centro. Prices are published in USD, bookings are
-        escrow-protected, and every review comes from a completed booking.
-      </p>
+      {safeLocale === "en" && (
+        <p className="mt-2 max-w-2xl text-sm text-ink-500">{category.description_en}</p>
+      )}
+      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-700">{intro}</p>
 
       <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         {providers.map((p) => (
@@ -118,6 +123,20 @@ export default async function CategoryPage({
           </div>
         </div>
       )}
+
+      <section className="mt-12" aria-labelledby="category-faq-heading">
+        <h2 id="category-faq-heading" className="font-display text-2xl font-bold text-ink-900">
+          {faqTitle}
+        </h2>
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
+          {faqs.map((faq) => (
+            <Card key={faq.q} className="p-5">
+              <h3 className="font-semibold text-ink-900">{faq.q}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink-700">{faq.a}</p>
+            </Card>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

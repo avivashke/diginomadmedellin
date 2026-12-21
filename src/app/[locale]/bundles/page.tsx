@@ -7,7 +7,8 @@ import { Badge, Card } from "@/components/ui/primitives";
 import { BundleBookButton } from "@/components/marketplace/BundleBookButton";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { formatUsd } from "@/lib/utils";
-import { breadcrumbJsonLd, pageMetadata, seoCopy, serviceCatalogJsonLd } from "@/lib/seo";
+import { breadcrumbJsonLd, faqJsonLd, pageMetadata, seoCopy, serviceCatalogJsonLd } from "@/lib/seo";
+import { bundleFaqs } from "@/content/service-faq";
 
 export const runtime = "edge";
 
@@ -38,6 +39,8 @@ export default async function BundlesPage({
 
   const [bundles, user] = await Promise.all([listBundles(true), getCurrentUser()]);
   const copy = seoCopy(safeLocale);
+  const faqs = bundleFaqs(safeLocale);
+  const faqTitle = safeLocale === "es" ? "Preguntas frecuentes" : safeLocale === "he" ? "שאלות נפוצות" : "Frequently asked questions";
 
   return (
     <div className="container-page py-12">
@@ -67,6 +70,7 @@ export default async function BundlesPage({
               priceUsd: bundle.price_cents / 100,
             })),
           }),
+          faqJsonLd(faqs, safeLocale),
         ]}
       />
       <div className="max-w-2xl">
@@ -129,6 +133,20 @@ export default async function BundlesPage({
           );
         })}
       </div>
+
+      <section className="mt-12" aria-labelledby="bundles-faq-heading">
+        <h2 id="bundles-faq-heading" className="font-display text-2xl font-bold text-ink-900">
+          {faqTitle}
+        </h2>
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
+          {faqs.map((faq) => (
+            <Card key={faq.q} className="p-5">
+              <h3 className="font-semibold text-ink-900">{faq.q}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink-700">{faq.a}</p>
+            </Card>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

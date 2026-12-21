@@ -39,19 +39,24 @@ export function BookingActionsClient({
     busyRef.current = true;
     setBusy(true);
     setError("");
-    const res = await fetch(`/api/bookings/${booking.id}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ body: messageBody }),
-    });
-    busyRef.current = false;
-    setBusy(false);
-    if (!res.ok) {
-      setError(res.status === 401 ? "Your session expired. Please log in again." : "Failed to send message.");
-      return;
+    try {
+      const res = await fetch(`/api/bookings/${booking.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body: messageBody }),
+      });
+      if (!res.ok) {
+        setError(res.status === 401 ? "Your session expired. Please log in again." : "Failed to send message.");
+        return;
+      }
+      setMessageBody("");
+      router.refresh();
+    } catch {
+      setError("Network error. Check your connection and try again.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
-    setMessageBody("");
-    router.refresh();
   };
 
   const runAction = async (action: string, extra?: Record<string, unknown>) => {
