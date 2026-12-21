@@ -12,7 +12,7 @@
     "test:e2e": "playwright test",
     "pages:build": "node scripts/pages-build.mjs",
     "pages:dev": "wrangler pages dev .vercel/output/static --d1=DB --compatibility-date=2025-01-01 --compatibility-flags=nodejs_compat",
-    "pages:deploy": "npm run pages:build && wrangler pages deploy .vercel/output/static --project-name=nomadhub-colombia",
+    "pages:deploy": "npm run pages:build && wrangler pages deploy .vercel/output/static --project-name=colombase",
     "db:migrate:local": "wrangler d1 migrations apply nomadhub-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply nomadhub-db --remote",
     "seed": "tsx scripts/seed.ts"

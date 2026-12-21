@@ -1,4 +1,4 @@
-# Deploying NomadHub Colombia to Cloudflare Pages + Cloudflare D1
+# Deploying ColomBase to Cloudflare Pages + Cloudflare D1
 
 This project runs **100% on Cloudflare Pages + Cloudflare D1** (zero Supabase, zero Freebuff).
 
@@ -75,5 +75,5 @@ session for local testing.
 `.github/workflows/ci.yml` already builds and deploys to Cloudflare Pages on every push to `main` when you add these GitHub Repository Secrets (**Settings → Secrets and variables → Actions**):
 - `CLOUDFLARE_API_TOKEN` (Cloudflare API token with *Cloudflare Pages: Edit* and *D1: Edit*)
 - `CLOUDFLARE_ACCOUNT_ID` (from Cloudflare Dashboard right sidebar)
-- Optional variable `CLOUDFLARE_PAGES_PROJECT` (defaults to `nomadhub-colombia`)
+- Optional variable `CLOUDFLARE_PAGES_PROJECT` (defaults to `colombase`)
 - Optional variable `CLOUDFLARE_D1_DATABASE_NAME` (e.g. `nomadhub-db`) to auto-run `wrangler d1 migrations apply --remote`
