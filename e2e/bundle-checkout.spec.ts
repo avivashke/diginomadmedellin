@@ -6,6 +6,7 @@ import {
   ESCROW_SANDBOX_ONLY,
   PAY_BUTTON,
   patchPayEscrow,
+  trackExternalRequests,
 } from "./payments-mode";
 
 // Secret-free bundle checkout click-through against a local dev server.
@@ -363,6 +364,7 @@ test.describe("Bundle checkout (local, mocked payments)", () => {
     const account = await newAccount(request);
     await page.setViewportSize({ width: 1280, height: 900 });
     await login(page, account);
+    const externalRequests = trackExternalRequests(page);
     await page.goto("/en/bundles");
 
     const firstBundleButton = page.getByRole("button", { name: BUNDLE_BUTTON }).first();
@@ -400,5 +402,7 @@ test.describe("Bundle checkout (local, mocked payments)", () => {
     await expect(page.getByText("Status: requested")).toBeVisible();
     await expect(page.getByText("Escrow: unpaid")).toBeVisible();
     await expect(page.getByRole("button", { name: PAY_BUTTON })).toHaveCount(0);
+    // The bundle request made no external call (no email, PayPal or WhatsApp).
+    expect(externalRequests).toEqual([]);
   });
 });

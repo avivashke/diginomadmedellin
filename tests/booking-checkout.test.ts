@@ -50,6 +50,18 @@ type Audit = {
   metadata?: unknown;
 };
 
+type QueueRow = {
+  id: string;
+  booking_id: string;
+  channel: string;
+  recipient_role: string;
+  recipient_email: string | null;
+  template_key: string;
+  subject: string;
+  body: string;
+  status: string;
+};
+
 type FakeUser = {
   id: string;
   role: "customer" | "provider" | "admin";
@@ -75,11 +87,13 @@ class FakeD1 {
   payments: Payment[] = [];
   payouts: Payout[] = [];
   audits: Audit[] = [];
+  notifications: QueueRow[] = [];
   messages: Array<{ id: string; booking_id: string; sender_id: string; body: string }> = [];
   providers = [
     {
       id: "prov_1",
       user_id: "usr_provider",
+      provider_email: "prov@test.local",
       display_name: "Test Provider",
       slug: "test-provider",
       status: "approved",
@@ -203,6 +217,31 @@ class FakeD1 {
             escrow_status: "unpaid",
             auto_release_at: null,
             completed_at: null,
+          });
+          return { meta: { changes: 1 } };
+        }
+        if (sql.includes("INSERT INTO notification_queue")) {
+          const [
+            id,
+            booking_id,
+            channel,
+            recipient_role,
+            recipient_email,
+            template_key,
+            subject,
+            body,
+            status,
+          ] = p as [string, string, string, string, string | null, string, string, string, string];
+          self.notifications.push({
+            id,
+            booking_id,
+            channel,
+            recipient_role,
+            recipient_email,
+            template_key,
+            subject,
+            body,
+            status,
           });
           return { meta: { changes: 1 } };
         }
@@ -736,6 +775,58 @@ describe("direct_quote mode (no PayPal keys)", () => {
     expect(res.status).toBe(400);
     expect(state.captureCalls).toBe(0);
     expect(state.db.payments).toHaveLength(0);
+  });
+
+  it("queues a dry-run provider notification and sends nothing externally", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    try {
+      const res = await createBookingRequest({
+        bookingType: "quote",
+        providerId: "prov_1",
+        preferredDate: "2026-12-25",
+        notes: "Need help in Laureles",
+        locale: "en",
+      });
+      expect(res.status).toBe(200);
+      const { bookingId } = (await res.json()) as { bookingId: string };
+
+      // One rendered notification is stored with status 'dry_run'.
+      expect(state.db.notifications).toHaveLength(1);
+      const row = state.db.notifications[0];
+      expect(row.booking_id).toBe(bookingId);
+      expect(row.status).toBe("dry_run");
+      expect(row.channel).toBe("email");
+      expect(row.recipient_role).toBe("provider");
+      expect(row.recipient_email).toBe("prov@test.local");
+      expect(row.template_key).toBe("lead_new_request");
+      expect(row.subject).toContain("New ColomBase request");
+      expect(row.body).toContain("Need help in Laureles");
+      expect(row.body).toContain(`/en/bookings/${bookingId}`);
+      expect(row.body).toContain("DRY RUN");
+
+      // No external call is made and no payment is recorded.
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(state.db.payments).toHaveLength(0);
+      expect(state.captureCalls).toBe(0);
+      const booking = state.db.bookings.find((b) => b.id === bookingId)!;
+      expect(booking.status).toBe("requested");
+      expect(booking.escrow_status).toBe("unpaid");
+      expect(state.db.audits.map((a) => a.action)).toContain("notification.dry_run_queued");
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it("does not queue a dry-run notification when PayPal escrow mode is on", async () => {
+    state.paypalConfigured = true;
+    const res = await createBookingRequest({
+      bookingType: "quote",
+      providerId: "prov_1",
+      notes: "Quote in escrow mode",
+      locale: "en",
+    });
+    expect(res.status).toBe(200);
+    expect(state.db.notifications).toHaveLength(0);
   });
 });
 

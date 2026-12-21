@@ -167,6 +167,14 @@ const SCHEMA_STATEMENTS = [
     id TEXT PRIMARY KEY, actor_id TEXT, action TEXT NOT NULL, entity_type TEXT NOT NULL,
     entity_id TEXT, metadata_json TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
+  `CREATE TABLE IF NOT EXISTS notification_queue (
+    id TEXT PRIMARY KEY, booking_id TEXT NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+    channel TEXT NOT NULL DEFAULT 'email' CHECK (channel IN ('email','whatsapp')),
+    recipient_role TEXT NOT NULL DEFAULT 'provider' CHECK (recipient_role IN ('provider','customer','admin')),
+    recipient_email TEXT, template_key TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'dry_run' CHECK (status IN ('dry_run','queued','sent','failed')),
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
 ];
 
 let bootstrapped = false;

@@ -20,6 +20,22 @@ export const ESCROW_SANDBOX_ONLY =
   "Escrow mode only: set E2E_PAYPAL_CONFIGURED=true and working PayPal sandbox keys on the local dev server (booking creation calls PayPal Orders v2).";
 export const DIRECT_QUOTE_ONLY = "Direct quote mode only: run without PayPal keys on the local dev server.";
 
+// Records every browser request to a host that is not the local dev server.
+// A direct_quote booking must make zero such requests (no email, PayPal or
+// WhatsApp call leaves the browser).
+export function trackExternalRequests(page: Page): string[] {
+  const external: string[] = [];
+  page.on("request", (req) => {
+    try {
+      const host = new URL(req.url()).hostname;
+      if (host !== "localhost" && host !== "127.0.0.1" && host !== "::1") external.push(req.url());
+    } catch {
+      // Not a URL we can parse; ignore.
+    }
+  });
+  return external;
+}
+
 // Calls the booking PATCH endpoint from inside the page, so the session cookie
 // and origin headers match a real button click.
 export async function patchPayEscrow(

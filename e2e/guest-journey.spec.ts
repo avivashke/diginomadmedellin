@@ -6,6 +6,7 @@ import {
   ESCROW_SANDBOX_ONLY,
   PAY_BUTTON,
   patchPayEscrow,
+  trackExternalRequests,
 } from "./payments-mode";
 
 // Secret-free UI click-through against a local dev server.
@@ -329,6 +330,7 @@ test.describe("Guest booking journey (local, mocked payments)", () => {
     test.skip(ESCROW_MODE, DIRECT_QUOTE_ONLY);
     const account = await newAccount(request);
     await page.setViewportSize({ width: 1280, height: 900 });
+    const externalRequests = trackExternalRequests(page);
 
     await openProviderAsGuest(page);
     await retryClick(page.getByRole("button", { name: "Log in to Send Request" }), async () => {
@@ -362,6 +364,8 @@ test.describe("Guest booking journey (local, mocked payments)", () => {
     await expect(page.getByRole("button", { name: PAY_BUTTON })).toHaveCount(0);
     await expect(page.getByText(DIRECT_QUOTE_NOTE)).toBeVisible();
     await assertNoHorizontalOverflow(page);
+    // Creating the request made no external call (no email, PayPal or WhatsApp).
+    expect(externalRequests).toEqual([]);
   });
 
   test("direct_quote mobile (390x844): booking request hides the pay button and rejects pay_escrow", async ({
@@ -372,6 +376,7 @@ test.describe("Guest booking journey (local, mocked payments)", () => {
     const account = await newAccount(request);
     await page.setViewportSize({ width: 390, height: 844 });
     await login(page, account);
+    const externalRequests = trackExternalRequests(page);
     await page.goto(`/en/providers/${PROVIDER_SLUG}`);
     await assertNoHorizontalOverflow(page);
 
@@ -386,5 +391,6 @@ test.describe("Guest booking journey (local, mocked payments)", () => {
     const res = await patchPayEscrow(page, bookingId);
     expect(res.status).toBe(400);
     expect(res.body.error).toContain("Online payment is not enabled yet");
+    expect(externalRequests).toEqual([]);
   });
 });

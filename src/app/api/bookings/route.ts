@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getCommissionRateBps, logAudit } from "@/lib/db/queries";
 import { calculateCommission, createPayPalOrder, isPayPalConfigured } from "@/lib/payments";
 import { getAppBaseUrl } from "@/lib/notifications";
+import { enqueueLeadNotification } from "@/lib/notifications/lead-queue";
 import { generateId } from "@/lib/utils";
 
 export const runtime = "edge";
@@ -121,6 +122,39 @@ export async function POST(request: Request) {
       cancelUrl: `${baseUrl}/${parsed.data.locale}/bookings/${bookingId}?payment=cancelled`,
     });
     return NextResponse.json({ ok: true, bookingId, paypalApproveUrl: order.approveUrl });
+  }
+
+  // Direct quote mode: store a dry-run provider notification. It is rendered from a
+  // template and saved with status 'dry_run'. Nothing is sent to any provider.
+  if (!isPayPalConfigured() && providerId) {
+    try {
+      const recipient = await db
+        .prepare(
+          "SELECT p.display_name, u.email AS provider_email FROM providers p JOIN profiles u ON u.id = p.user_id WHERE p.id = ?"
+        )
+        .bind(providerId)
+        .first<{ display_name: string; provider_email: string | null }>();
+      const baseUrl = getAppBaseUrl(request.url);
+      const queued = await enqueueLeadNotification(db, {
+        bookingId,
+        title,
+        bookingType: parsed.data.bookingType,
+        locale: parsed.data.locale,
+        customerName: user.full_name,
+        customerEmail: user.email,
+        providerName: recipient?.display_name ?? null,
+        providerEmail: recipient?.provider_email ?? null,
+        preferredDate: parsed.data.preferredDate ?? null,
+        notes: parsed.data.notes.trim(),
+        bookingUrl: `${baseUrl}/${parsed.data.locale}/bookings/${bookingId}`,
+      });
+      await logAudit(user.id, "notification.dry_run_queued", "booking", bookingId, {
+        notificationId: queued.id,
+        templateKey: queued.templateKey,
+      });
+    } catch {
+      // The dry-run queue must never block a booking request.
+    }
   }
 
   return NextResponse.json({ ok: true, bookingId });
