@@ -15,7 +15,7 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
     en: [
       {
         q: "How much does a Colombian Digital Nomad Visa cost through ColomBase?",
-        a: "A full Digital Nomad Visa (Visa V) filing starts at USD 450 and typically takes 2 to 3 weeks. The Digital Nomad Visa + Relocation Pro bundle costs USD 790 and includes attorney representation, up to four sworn translations, Cédula de Extranjería accompaniment and a bank/tax briefing. Prices are fixed in USD and protected by escrow.",
+        a: "A full Digital Nomad Visa (Visa V) filing starts at USD 450 and typically takes 2 to 3 weeks. The Digital Nomad Visa + Relocation Pro bundle costs USD 790 and includes attorney representation, up to four sworn translations, Cédula de Extranjería accompaniment and a bank/tax briefing. Prices are listed in USD, and payment is protected by escrow.",
       },
       {
         q: "What documents do I need for the Digital Nomad Visa?",
@@ -23,13 +23,13 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
       },
       {
         q: "Do the immigration lawyers speak English or Hebrew?",
-        a: "Many immigration attorneys on ColomBase work in English and Spanish, and some also work in Hebrew. Filter the provider directory by language to see only providers that work in your language, and compare fixed USD prices and verified reviews on each profile.",
+        a: "Immigration attorneys on ColomBase work in English and Spanish. Filter the provider directory by language to see the languages each attorney works in, and compare USD prices and verified reviews on each profile.",
       },
     ],
     es: [
       {
         q: "¿Cuánto cuesta la Visa Nómada Digital colombiana con ColomBase?",
-        a: "El trámite completo de la Visa Nómada Digital (Visa V) parte de USD 450 y suele tardar de 2 a 3 semanas. El paquete Visa Nómada Digital + Reubicación Pro cuesta USD 790 e incluye representación legal, hasta cuatro traducciones oficiales, acompañamiento para la Cédula de Extranjería y una asesoría bancaria y fiscal. Los precios son fijos en USD y están protegidos con escrow.",
+        a: "El trámite completo de la Visa Nómada Digital (Visa V) parte de USD 450 y suele tardar de 2 a 3 semanas. El paquete Visa Nómada Digital + Reubicación Pro cuesta USD 790 e incluye representación legal, hasta cuatro traducciones oficiales, acompañamiento para la Cédula de Extranjería y una asesoría bancaria y fiscal. Los precios se publican en USD y el pago está protegido con escrow.",
       },
       {
         q: "¿Qué documentos necesito para la Visa Nómada Digital?",
@@ -37,13 +37,13 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
       },
       {
         q: "¿Los abogados de inmigración hablan inglés o hebreo?",
-        a: "Muchos abogados de inmigración en ColomBase atienden en inglés y español, y algunos también en hebreo. Usa el filtro de idioma en el directorio para ver solo profesionales que trabajen en tu idioma, y compara precios fijos en USD y reseñas verificadas en cada perfil.",
+        a: "Los abogados de inmigración en ColomBase atienden en inglés y español. Usa el filtro de idioma en el directorio para ver los idiomas de cada abogado, y compara precios en USD y reseñas verificadas en cada perfil.",
       },
     ],
     he: [
       {
         q: "כמה עולה ויזת נווד דיגיטלי בקולומביה דרך ColomBase?",
-        a: "הגשה מלאה לויזת נווד דיגיטלי (Visa V) מתחילה ב-450 דולר ונמשכת בדרך כלל 2–3 שבועות. חבילת 'ויזת נוודים + רילוקיישן' עולה 790 דולר וכוללת ייצוג משפטי, עד ארבעה תרגומים מוסמכים, ליווי לרישום Cédula de Extranjería ותדריך בנקאי ומיסוי. המחירים קבועים בדולר והתשלום מוגן ב-Escrow.",
+        a: "הגשה מלאה לויזת נווד דיגיטלי (Visa V) מתחילה ב-450 דולר ונמשכת בדרך כלל 2–3 שבועות. חבילת 'ויזת נוודים + רילוקיישן' עולה 790 דולר וכוללת ייצוג משפטי, עד ארבעה תרגומים מוסמכים, ליווי לרישום Cédula de Extranjería ותדריך בנקאי ומיסוי. המחירים מוצגים בדולר והתשלום מוגן ב-Escrow.",
       },
       {
         q: "אילו מסמכים נדרשים לוויזת נווד דיגיטלי?",
@@ -51,7 +51,7 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
       },
       {
         q: "האם עורכי הדין להגירה מדברים אנגלית או עברית?",
-        a: "עורכי דין רבים להגירה ב-ColomBase עובדים באנגלית ובספרדית, וחלקם גם בעברית. אפשר לסנן את המדריך לפי שפה כדי לראות רק בעלי מקצוע שעובדים בשפה שלך, ולהשוות מחירים קבועים בדולר וביקורות מאומתות בכל פרופיל.",
+        a: "עורכי הדין להגירה ב-ColomBase עובדים באנגלית ובספרדית. אפשר לסנן את המדריך לפי שפה כדי לראות את השפות של כל עורך דין, ולהשוות מחירים בדולר וביקורות מאומתות בכל פרופיל.",
       },
     ],
   },
@@ -59,7 +59,7 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
     en: [
       {
         q: "How much does a lease review cost in Medellín?",
-        a: "A bilingual lawyer on ColomBase reviews your lease before you sign, checking clauses on deposits, early exit, subletting, maintenance and renewal. Fixed prices are listed in USD on each provider profile, and payment stays in escrow until the review is delivered.",
+        a: "A bilingual lawyer on ColomBase reviews your lease before you sign, checking clauses on deposits, early exit, subletting, maintenance and renewal. Prices are listed in USD on each provider profile. Send a free request to confirm the quote, and payment stays in escrow until the review is delivered.",
       },
       {
         q: "Can a lawyer help me buy property in Medellín as a foreigner?",
@@ -73,7 +73,7 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
     es: [
       {
         q: "¿Cuánto cuesta revisar un contrato de arriendo en Medellín?",
-        a: "Un abogado bilingüe de ColomBase revisa tu contrato antes de firmar: cláusulas de depósito, salida anticipada, subarriendo, mantenimiento y renovación. Cada perfil muestra precios fijos en USD y el pago queda en escrow hasta entregar la revisión.",
+        a: "Un abogado bilingüe de ColomBase revisa tu contrato antes de firmar: cláusulas de depósito, salida anticipada, subarriendo, mantenimiento y renovación. Cada perfil muestra precios en USD. Envía una solicitud gratuita para confirmar la cotización, y el pago queda en escrow hasta entregar la revisión.",
       },
       {
         q: "¿Puede un abogado ayudarme a comprar inmueble en Medellín siendo extranjero?",
@@ -87,7 +87,7 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
     he: [
       {
         q: "כמה עולה בדיקת חוזה שכירות במדיין?",
-        a: "עורך דין דו-לשוני ב-ColomBase בודק את החוזה לפני החתימה: סעיפי פיקדון, יציאה מוקדמת, השכרת משנה, תחזוקה וחידוש. כל פרופיל מציג מחיר קבוע בדולר, והתשלום נשמר ב-Escrow עד למסירת הבדיקה.",
+        a: "עורך דין דו-לשוני ב-ColomBase בודק את החוזה לפני החתימה: סעיפי פיקדון, יציאה מוקדמת, השכרת משנה, תחזוקה וחידוש. כל פרופיל מציג מחיר בדולר. אפשר לשלוח בקשה חינם כדי לאשר הצעת מחיר, והתשלום נשמר ב-Escrow עד למסירת הבדיקה.",
       },
       {
         q: "האם עורך דין יכול לעזור לזר לקנות נכס במדיין?",
@@ -107,7 +107,7 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
       },
       {
         q: "How much does a Colombian tax return cost?",
-        a: "A strategy call with a bilingual Contador Público starts at USD 95, and a full annual return starts at USD 320. Each provider profile lists fixed USD prices, and payment stays in escrow until the work is delivered.",
+        a: "A consultation with a bilingual Contador Público starts at USD 100, and a full annual tax return starts at USD 300. Each provider profile lists prices in USD. Send a free request to confirm the quote, and payment stays in escrow until the work is delivered.",
       },
       {
         q: "Can an accountant help me get a RUT and open a bank account?",
@@ -121,7 +121,7 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
       },
       {
         q: "¿Cuánto cuesta una declaración de renta en Colombia?",
-        a: "Una llamada de estrategia con un Contador Público bilingüe parte de USD 95 y una declaración anual completa parte de USD 320. Cada perfil muestra precios fijos en USD y el pago queda en escrow hasta entregar el trabajo.",
+        a: "Una consulta con un Contador Público bilingüe parte de USD 100 y una declaración anual completa parte de USD 300. Cada perfil muestra precios en USD. Envía una solicitud gratuita para confirmar la cotización, y el pago queda en escrow hasta entregar el trabajo.",
       },
       {
         q: "¿Un contador me ayuda con el RUT y la cuenta bancaria?",
@@ -135,7 +135,7 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
       },
       {
         q: "כמה עולה דוח הכנסה בקולומביה?",
-        a: "שיחת אסטרטגיה עם רואה חשבון ציבורי (Contador Público) דו-לשוני מתחילה ב-95 דולר, ודוח שנתי מלא מתחיל ב-320 דולר. כל פרופיל מציג מחיר קבוע בדולר, והתשלום נשמר ב-Escrow עד לסיום העבודה.",
+        a: "פגישת ייעוץ עם רואה חשבון ציבורי (Contador Público) דו-לשוני מתחילה ב-100 דולר, ודוח שנתי מלא מתחיל ב-300 דולר. כל פרופיל מציג מחיר בדולר. אפשר לשלוח בקשה חינם כדי לאשר הצעת מחיר, והתשלום נשמר ב-Escrow עד לסיום העבודה.",
       },
       {
         q: "האם רואה חשבון עוזר ב-RUT ובפתיחת חשבון בנק?",
@@ -191,11 +191,11 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
     en: [
       {
         q: "How much does a handyman cost in Medellín?",
-        a: "Handyman services on ColomBase are listed at fixed USD prices per job or per visit, and each provider profile shows the price before you book. Payment stays in escrow until you confirm the work is complete.",
+        a: "Handyman services on ColomBase are listed in USD per job or per visit, with visits from USD 35. Each provider profile shows the starting price before you send a free request. After the provider confirms a quote, payment stays in escrow until you confirm the work is complete.",
       },
       {
         q: "Can I find an English-speaking handyman in Medellín?",
-        a: "Filter the provider directory by language to see handymen who work in English, Spanish or Hebrew. Each profile lists the languages the provider actually works in, the neighborhood and verified reviews from completed bookings.",
+        a: "Filter the provider directory by language to see the languages each handyman works in. Each profile also lists the neighborhood and verified reviews from completed bookings.",
       },
       {
         q: "What home repairs can I book in Medellín?",
@@ -205,11 +205,11 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
     es: [
       {
         q: "¿Cuánto cuesta un técnico de mantenimiento en Medellín?",
-        a: "Los servicios de mantenimiento en ColomBase tienen precios fijos en USD por trabajo o visita, y cada perfil muestra el precio antes de reservar. El pago queda en escrow hasta que confirmes que el trabajo terminó.",
+        a: "Los servicios de mantenimiento en ColomBase se publican en USD por trabajo o visita, desde USD 35. Cada perfil muestra el precio inicial antes de enviar una solicitud gratuita. Cuando el prestador confirma una cotización, el pago queda en escrow hasta que confirmes que el trabajo terminó.",
       },
       {
         q: "¿Puedo encontrar un técnico que hable inglés en Medellín?",
-        a: "Filtra el directorio por idioma para ver técnicos que trabajan en inglés, español o hebreo. Cada perfil indica los idiomas reales del prestador, su barrio y reseñas verificadas de reservas completadas.",
+        a: "Filtra el directorio por idioma para ver los idiomas de cada técnico. Cada perfil también indica su barrio y reseñas verificadas de reservas completadas.",
       },
       {
         q: "¿Qué reparaciones puedo reservar en Medellín?",
@@ -219,11 +219,11 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
     he: [
       {
         q: "כמה עולה הנדימן במדיין?",
-        a: "שירותי הנדימן ב-ColomBase מפורסמים במחיר קבוע בדולר לפי עבודה או ביקור, וכל פרופיל מציג את המחיר לפני ההזמנה. התשלום נשמר ב-Escrow עד לאישור סיום העבודה.",
+        a: "שירותי הנדימן ב-ColomBase מפורסמים בדולר לפי עבודה או ביקור, החל מ-35 דולר. כל פרופיל מציג את מחיר הפתיחה לפני שליחת בקשה חינם. לאחר שבעל המקצוע מאשר הצעת מחיר, התשלום נשמר ב-Escrow עד לאישור סיום העבודה.",
       },
       {
         q: "אפשר למצוא הנדימן דובר אנגלית במדיין?",
-        a: "אפשר לסנן את המדריך לפי שפה כדי לראות הנדימנים שעובדים באנגלית, ספרדית או עברית. כל פרופיל מציין את השפות האמיתיות של בעל המקצוע, את השכונה וביקורות מאומתות מהזמנות שהושלמו.",
+        a: "אפשר לסנן את המדריך לפי שפה כדי לראות באילו שפות עובד כל הנדימן. כל פרופיל מציין גם את השכונה וביקורות מאומתות מהזמנות שהושלמו.",
       },
       {
         q: "אילו תיקוני בית אפשר להזמין במדיין?",
@@ -235,11 +235,11 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
     en: [
       {
         q: "How much do Spanish classes cost in Medellín?",
-        a: "Spanish schools and tutors on ColomBase list fixed USD prices on each profile: group immersion weeks start at USD 180 and private coaching packs start at USD 150. Payment stays in escrow until you confirm the classes are complete.",
+        a: "Spanish schools and tutors on ColomBase list starting prices in USD on each profile: group immersion weeks start at USD 180 and private coaching packs start at USD 150. Send a free request to confirm the final price, and payment stays in escrow until you confirm the classes are complete.",
       },
       {
         q: "Can I study Spanish on a student visa in Medellín?",
-        a: "Yes. Licensed ETDH Spanish schools on ColomBase can issue enrollment documents for a Colombian student visa. Ask the school in your booking request how long the course must be and which documents they provide.",
+        a: "Yes. Some Spanish schools on ColomBase are licensed ETDH schools and can support a Colombian student visa with enrollment documents. Ask the school in your booking request how long the course must be and which documents they provide.",
       },
       {
         q: "Are Spanish classes taught in English or only in Spanish?",
@@ -249,11 +249,11 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
     es: [
       {
         q: "¿Cuánto cuestan las clases de español en Medellín?",
-        a: "Las escuelas y profesores de español en ColomBase publican precios fijos en USD en cada perfil: las semanas de inmersión grupal parten de USD 180 y los paquetes de clase privada parten de USD 150. El pago queda en escrow hasta que confirmes que las clases terminaron.",
+        a: "Las escuelas y profesores de español en ColomBase publican precios iniciales en USD en cada perfil: las semanas de inmersión grupal parten de USD 180 y los paquetes de clase privada parten de USD 150. Envía una solicitud gratuita para confirmar el precio final y el pago queda en escrow hasta que confirmes que las clases terminaron.",
       },
       {
         q: "¿Puedo estudiar español con visa de estudiante en Medellín?",
-        a: "Sí. Las escuelas certificadas ETDH de ColomBase pueden emitir la carta de admisión para una visa de estudiante colombiana. Pregunta en tu solicitud cuánto dura el curso y qué documentos emite la escuela.",
+        a: "Sí. Algunas escuelas de español de ColomBase tienen licencia ETDH y pueden apoyar una visa de estudiante colombiana con la carta de admisión. Pregunta en tu solicitud cuánto dura el curso y qué documentos emite la escuela.",
       },
       {
         q: "¿Las clases son en inglés o solo en español?",
@@ -263,11 +263,11 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
     he: [
       {
         q: "כמה עולים שיעורי ספרדית במדיין?",
-        a: "בתי ספר ומורים לספרדית ב-ColomBase מפרסמים מחיר קבוע בדולר בכל פרופיל: שבוע מרוכז בקבוצה מתחיל ב-180 דולר וחבילת שיעורים פרטיים מתחילה ב-150 דולר. התשלום נשמר ב-Escrow עד לאישור סיום השיעורים.",
+        a: "בתי ספר ומורים לספרדית ב-ColomBase מפרסמים מחיר פתיחה בדולר בכל פרופיל: שבוע מרוכז בקבוצה מתחיל ב-180 דולר וחבילת שיעורים פרטיים מתחילה ב-150 דולר. אפשר לשלוח בקשה חינם כדי לאשר את המחיר הסופי, והתשלום נשמר ב-Escrow עד לאישור סיום השיעורים.",
       },
       {
         q: "אפשר ללמוד ספרדית עם ויזת סטודנט במדיין?",
-        a: "כן. בתי ספר מוסמכים (ETDH) ב-ColomBase יכולים להנפיק אישור לימודים לויזת סטודנט קולומביאנית. כדאי לשאול בבקשה כמה זמן נמשך הקורס ואילו מסמכים בית הספר מספק.",
+        a: "כן. חלק מבתי הספר לספרדית ב-ColomBase הם בתי ספר מוסמכים (ETDH) ותומכים בויזת סטודנט קולומביאנית עם אישור לימודים. כדאי לשאול בבקשה כמה זמן נמשך הקורס ואילו מסמכים בית הספר מספק.",
       },
       {
         q: "האם השיעורים באנגלית או רק בספרדית?",
@@ -323,11 +323,11 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
     en: [
       {
         q: "How much is a private airport transfer from Medellín (MDE)?",
-        a: "Private transfers from José María Córdova (MDE) airport start at USD 38 and take about 45 to 60 minutes to El Poblado, Laureles or Envigado. Each provider lists a fixed USD price before you book, and payment stays in escrow until the ride is complete.",
+        a: "Private transfers from José María Córdova (MDE) airport start at USD 38 and take about 45 to 60 minutes to El Poblado, Laureles or Envigado. Each provider lists a starting price in USD before you book. Send your route and pickup time in a free request to confirm the quote, and payment stays in escrow until the ride is complete.",
       },
       {
         q: "Do drivers meet me at arrivals and track my flight?",
-        a: "Yes. Providers on ColomBase offer arrivals-hall meet and greet at MDE, flight tracking and 24/7 service. Confirm your flight number and pickup time in the booking thread before you pay, and the driver adjusts for delays.",
+        a: "Yes. Providers such as Safe Transfers Colombia offer arrivals-hall meet and greet at MDE, flight tracking and 24/7 service. Confirm your flight number and pickup time in the booking thread before you pay, and the driver adjusts for delays.",
       },
       {
         q: "Can I book a private driver for Guatapé or a full day?",
@@ -337,11 +337,11 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
     es: [
       {
         q: "¿Cuánto cuesta un traslado privado desde el aeropuerto de Medellín (MDE)?",
-        a: "Los traslados privados desde el aeropuerto José María Córdova (MDE) parten de USD 38 y tardan entre 45 y 60 minutos hasta El Poblado, Laureles o Envigado. Cada prestador muestra un precio fijo en USD antes de reservar y el pago queda en escrow hasta terminar el viaje.",
+        a: "Los traslados privados desde el aeropuerto José María Córdova (MDE) parten de USD 38 y tardan entre 45 y 60 minutos hasta El Poblado, Laureles o Envigado. Cada prestador muestra un precio inicial en USD antes de reservar. Envía tu ruta y hora de recogida en una solicitud gratuita para confirmar la cotización, y el pago queda en escrow hasta terminar el viaje.",
       },
       {
         q: "¿El conductor me espera en llegadas y monitorea mi vuelo?",
-        a: "Sí. Los prestadores de ColomBase ofrecen recibida en la sala de llegadas de MDE, seguimiento del vuelo y servicio 24/7. Confirma tu número de vuelo y la hora de recogida en el hilo de la reserva antes de pagar; el conductor ajusta por retrasos.",
+        a: "Sí. Prestadores como Safe Transfers Colombia ofrecen recibida en la sala de llegadas de MDE, seguimiento del vuelo y servicio 24/7. Confirma tu número de vuelo y la hora de recogida en el hilo de la reserva antes de pagar; el conductor ajusta por retrasos.",
       },
       {
         q: "¿Puedo reservar un conductor privado para Guatapé o un día completo?",
@@ -351,11 +351,11 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
     he: [
       {
         q: "כמה עולה הסעה פרטית משדה התעופה של מדיין (MDE)?",
-        a: "הסעות פרטיות משדה התעופה חוסה מריה קורדובה (MDE) מתחילות ב-38 דולר ואורכות כ-45 עד 60 דקות לאל פובלאדו, לאורלס או אנויגאדו. כל בעל מקצוע מציג מחיר קבוע בדולר לפני ההזמנה, והתשלום נשמר ב-Escrow עד לסיום הנסיעה.",
+        a: "הסעות פרטיות משדה התעופה חוסה מריה קורדובה (MDE) מתחילות ב-38 דולר ואורכות כ-45 עד 60 דקות לאל פובלאדו, לאורלס או אנויגאדו. כל בעל מקצוע מציג מחיר פתיחה בדולר לפני ההזמנה. אפשר לשלוח מסלול ושעת איסוף בבקשה חינם כדי לאשר הצעת מחיר, והתשלום נשמר ב-Escrow עד לסיום הנסיעה.",
       },
       {
         q: "האם הנהג מחכה באולם ההגעות ועוקב אחר הטיסה?",
-        a: "כן. בעלי המקצוע ב-ColomBase מציעים פגישה באולם ההגעות ב-MDE, מעקב טיסה ושירות 24/7. כדאי לאשר את מספר הטיסה ושעת האיסוף בשיחת ההזמנה לפני התשלום; הנהג מתאים את עצמו לעיכובים.",
+        a: "כן. ספקים כמו Safe Transfers Colombia מציעים פגישה באולם ההגעות ב-MDE, מעקב טיסה ושירות 24/7. כדאי לאשר את מספר הטיסה ושעת האיסוף בשיחת ההזמנה לפני התשלום; הנהג מתאים את עצמו לעיכובים.",
       },
       {
         q: "אפשר להזמין נהג פרטי לגואטפה או ליום שלם?",
@@ -367,7 +367,7 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
     en: [
       {
         q: "How much does a dental checkup and cleaning cost in Medellín?",
-        a: "An English-speaking dental checkup with X-ray and ultrasonic cleaning starts at USD 65 on ColomBase, with specialist evaluations from USD 70. Each clinic lists its USD price on the profile, and payment stays in escrow until the appointment is delivered.",
+        a: "An English-speaking dental checkup with X-ray and ultrasonic cleaning starts at USD 65 on ColomBase, and a specialist evaluation with cleaning starts at USD 70. Each clinic lists its price in USD on the profile. Send a free request to confirm the quote, and payment stays in escrow until the appointment is delivered.",
       },
       {
         q: "Do Medellín dentists and doctors speak English?",
@@ -375,13 +375,13 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
       },
       {
         q: "Can someone help me enroll in EPS health insurance as a foreigner?",
-        a: "Colombian EPS enrollment and private clinic navigation are part of the relocation category on ColomBase. If you need help choosing a plan or booking a bilingual doctor, send a request with your visa type and needs so the provider can confirm the steps and price.",
+        a: "EPS enrollment help is listed in the Relocation & Apartments category on ColomBase, and health providers can help with private clinic navigation. Send a request with your visa type and needs so the provider can confirm the steps and price.",
       },
     ],
     es: [
       {
         q: "¿Cuánto cuesta un chequeo y limpieza dental en Medellín?",
-        a: "Un chequeo dental con rayos X y limpieza ultrasónica en ColomBase parte de USD 65, y la valoración con especialista parte de USD 70. Cada clínica publica su precio en USD en el perfil y el pago queda en escrow hasta que se entrega la cita.",
+        a: "Un chequeo dental con rayos X y limpieza ultrasónica en ColomBase parte de USD 65, y una valoración con especialista y limpieza parte de USD 70. Cada clínica publica su precio en USD en el perfil. Envía una solicitud gratuita para confirmar la cotización, y el pago queda en escrow hasta que se entrega la cita.",
       },
       {
         q: "¿Los dentistas y médicos de Medellín hablan inglés?",
@@ -389,13 +389,13 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
       },
       {
         q: "¿Alguien me ayuda a afiliarme a una EPS siendo extranjero?",
-        a: "La afiliación a una EPS colombiana y la navegación de clínicas privadas hacen parte de la categoría de reubicación en ColomBase. Si necesitas ayuda para elegir plan o reservar un médico bilingüe, envía una solicitud con tu tipo de visa y tus necesidades para que el prestador confirme pasos y precio.",
+        a: "La ayuda para afiliarte a una EPS está en la categoría de Reubicación y Apartamentos de ColomBase, y los prestadores de salud ayudan con la navegación de clínicas privadas. Envía una solicitud con tu tipo de visa y tus necesidades para que el prestador confirme pasos y precio.",
       },
     ],
     he: [
       {
         q: "כמה עולה בדיקת שיניים וניקוי במדיין?",
-        a: "בדיקת שיניים עם צילום רנטגן וניקוי אולטרסוני אצל רופא דובר אנגלית ב-ColomBase מתחילה ב-65 דולר, והערכה אצל מומחה מתחילה ב-70 דולר. כל מרפאה מפרסמת מחיר בדולר בפרופיל, והתשלום נשמר ב-Escrow עד למתן הטיפול.",
+        a: "בדיקת שיניים עם צילום רנטגן וניקוי אולטרסוני אצל רופא דובר אנגלית ב-ColomBase מתחילה ב-65 דולר, והערכה אצל מומחה עם ניקוי מתחילה ב-70 דולר. כל מרפאה מפרסמת מחיר בדולר בפרופיל. אפשר לשלוח בקשה חינם כדי לאשר הצעת מחיר, והתשלום נשמר ב-Escrow עד למתן הטיפול.",
       },
       {
         q: "האם רופאי שיניים ורופאים במדיין מדברים אנגלית?",
@@ -403,7 +403,7 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
       },
       {
         q: "יש עזרה בהרשמה ל-EPS כזר?",
-        a: "הרשמה ל-EPS קולומביאנית והתמצאות במרפאות פרטיות הן חלק מקטגוריית הרילוקיישן ב-ColomBase. אם אתם צריכים עזרה בבחירת תוכנית או בהזמנת רופא דו-לשוני, שלחו בקשה עם סוג הוויזה והצרכים שלכם כדי שבעל המקצוע יאשר את השלבים והמחיר.",
+        a: "עזרה בהרשמה ל-EPS מופיעה בקטגוריית רילוקיישן ודירות ב-ColomBase, וספקי בריאות עוזרים בהתמצאות במרפאות פרטיות. שלחו בקשה עם סוג הוויזה והצרכים שלכם כדי שבעל המקצוע יאשר את השלבים והמחיר.",
       },
     ],
   },
@@ -411,11 +411,11 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
     en: [
       {
         q: "How much does apartment cleaning cost in Medellín?",
-        a: "A 4-hour standard apartment clean starts at USD 25 on ColomBase, and a move-in or deep clean starts at USD 55. Each provider lists fixed USD prices on the profile, and payment stays in escrow until you confirm the cleaning is complete.",
+        a: "A 4-hour standard apartment clean starts at USD 25 on ColomBase, and a move-in or deep clean starts at USD 55. Each provider lists prices in USD on the profile. Send a free request to confirm the quote, and payment stays in escrow until you confirm the cleaning is complete.",
       },
       {
         q: "Can I book a regular weekly cleaner in El Poblado or Laureles?",
-        a: "Yes. Cleaning providers on ColomBase cover El Poblado, Laureles, Envigado and Belén, and you can request a weekly, biweekly or one-time visit in the booking form. Confirm the hours and supplies in the booking thread before the visit.",
+        a: "Yes. Cleaning providers on ColomBase cover El Poblado, Laureles, Envigado and Belén, and you can ask for a weekly, biweekly or one-time visit in your booking request. Confirm the hours and supplies in the booking thread before the visit.",
       },
       {
         q: "What is included in a move-in deep clean?",
@@ -425,11 +425,11 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
     es: [
       {
         q: "¿Cuánto cuesta la limpieza de apartamento en Medellín?",
-        a: "Una limpieza estándar de 4 horas en ColomBase parte de USD 25 y una limpieza de mudanza o profunda parte de USD 55. Cada prestador publica precios fijos en USD en su perfil y el pago queda en escrow hasta que confirmes que la limpieza terminó.",
+        a: "Una limpieza estándar de 4 horas en ColomBase parte de USD 25 y una limpieza de mudanza o profunda parte de USD 55. Cada prestador publica precios en USD en su perfil. Envía una solicitud gratuita para confirmar la cotización y el pago queda en escrow hasta que confirmes que la limpieza terminó.",
       },
       {
         q: "¿Puedo reservar una limpieza semanal en El Poblado o Laureles?",
-        a: "Sí. Los prestadores de limpieza de ColomBase cubren El Poblado, Laureles, Envigado y Belén, y puedes pedir servicio semanal, quincenal o único en el formulario de reserva. Confirma las horas y los insumos en el hilo de la reserva antes de la visita.",
+        a: "Sí. Los prestadores de limpieza de ColomBase cubren El Poblado, Laureles, Envigado y Belén, y puedes pedir servicio semanal, quincenal o único en tu solicitud de reserva. Confirma las horas y los insumos en el hilo de la reserva antes de la visita.",
       },
       {
         q: "¿Qué incluye una limpieza profunda de mudanza?",
@@ -439,11 +439,11 @@ const CATEGORY_FAQS: Record<string, ServiceFaqSet> = {
     he: [
       {
         q: "כמה עולה ניקיון דירה במדיין?",
-        a: "ניקיון דירה סטנדרטי לארבע שעות ב-ColomBase מתחיל ב-25 דולר, וניקיון כניסה או ניקיון עמוק מתחיל ב-55 דולר. כל בעל מקצוע מפרסם מחיר קבוע בדולר בפרופיל, והתשלום נשמר ב-Escrow עד לאישור סיום הניקיון.",
+        a: "ניקיון דירה סטנדרטי לארבע שעות ב-ColomBase מתחיל ב-25 דולר, וניקיון כניסה או ניקיון עמוק מתחיל ב-55 דולר. כל בעל מקצוע מפרסם מחיר בדולר בפרופיל. אפשר לשלוח בקשה חינם כדי לאשר הצעת מחיר, והתשלום נשמר ב-Escrow עד לאישור סיום הניקיון.",
       },
       {
         q: "אפשר להזמין מנקה קבועה שבועית באל פובלאדו או לאורלס?",
-        a: "כן. ספקי הניקיון ב-ColomBase מכסים את אל פובלאדו, לאורלס, אנויגאדו ובלן, ואפשר לבקש ביקור שבועי, דו-שבועי או חד-פעמי בטופס ההזמנה. כדאי לאשר את מספר השעות וחומרי הניקוי בשיחת ההזמנה לפני הביקור.",
+        a: "כן. ספקי הניקיון ב-ColomBase מכסים את אל פובלאדו, לאורלס, אנויגאדו ובלן, ואפשר לבקש ביקור שבועי, דו-שבועי או חד-פעמי בבקשת ההזמנה. כדאי לאשר את מספר השעות וחומרי הניקוי בשיחת ההזמנה לפני הביקור.",
       },
       {
         q: "מה כולל ניקיון עמוק לפני כניסה לדירה?",
@@ -516,7 +516,7 @@ function genericCategoryFaqs(locale: Locale, name: string, count: number): FaqIt
     return [
       {
         q: `¿Cuánto cuestan los servicios de ${name} en Medellín?`,
-        a: `ColomBase lista ${count} prestadores verificados de ${name} en Medellín con precios fijos en USD en cada perfil. La comisión del 12% se muestra antes de confirmar y el pago queda en escrow hasta que confirmes que el trabajo terminó.`,
+        a: `ColomBase lista ${count} prestadores verificados de ${name} en Medellín con precios en USD en cada perfil. La comisión del 12% se muestra antes de confirmar y el pago queda en escrow hasta que confirmes que el trabajo terminó.`,
       },
       {
         q: `¿Cómo se verifican los prestadores de ${name} en Medellín?`,
@@ -528,7 +528,7 @@ function genericCategoryFaqs(locale: Locale, name: string, count: number): FaqIt
     return [
       {
         q: `כמה עולים שירותי ${name} במדיין?`,
-        a: `ב-ColomBase מפורסמים ${count} בעלי מקצוע מאומתים בתחום ${name} במדיין, עם מחיר קבוע בדולר בכל פרופיל. עמלת הפלטפורמה (12%) מוצגת לפני האישור, והתשלום נשמר ב-Escrow עד לאישור סיום העבודה.`,
+        a: `ב-ColomBase מפורסמים ${count} בעלי מקצוע מאומתים בתחום ${name} במדיין, עם מחיר בדולר בכל פרופיל. עמלת הפלטפורמה (12%) מוצגת לפני האישור, והתשלום נשמר ב-Escrow עד לאישור סיום העבודה.`,
       },
       {
         q: `איך בעלי המקצוע בתחום ${name} במדיין עוברים אימות?`,
@@ -539,7 +539,7 @@ function genericCategoryFaqs(locale: Locale, name: string, count: number): FaqIt
   return [
     {
       q: `How much do ${name} services cost in Medellín?`,
-      a: `ColomBase lists ${count} verified ${name} providers in Medellín with fixed USD prices on each profile. The 12% platform fee is shown before you confirm, and payment stays in escrow until you confirm the job is complete.`,
+      a: `ColomBase lists ${count} verified ${name} providers in Medellín with prices in USD on each profile. The 12% platform fee is shown before you confirm, and payment stays in escrow until you confirm the job is complete.`,
     },
     {
       q: `How are ${name} providers in Medellín verified?`,

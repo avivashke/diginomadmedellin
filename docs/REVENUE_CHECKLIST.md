@@ -41,8 +41,8 @@ Done in this branch already:
 | # | Work | Status |
 | --- | --- | --- |
 | B1 | Mocked bundle checkout UI tests (`e2e/bundle-checkout.spec.ts`) | Done — 5/5 pass locally |
-| B2 | Guest journey E2E (`e2e/guest-journey.spec.ts`) | Re-run after commit `3fcc8d6` |
-| B3 | Curated localized FAQs for all 10 categories plus bundles, with visible section + `FAQPage` JSON-LD | Done — 20 unit tests in `tests/seo.test.ts` |
+| B2 | Guest journey E2E (`e2e/guest-journey.spec.ts`) | Done — 4/4 pass locally |
+| B3 | Curated localized FAQs for all 10 categories plus bundles, with visible section + `FAQPage` JSON-LD | Done — covered in `tests/seo.test.ts`; prices checked against seed data |
 | B4 | Sitemap cleanup, OG alternate locales, legal/cancel metadata, `llms.txt` absolute URLs | Done |
 | B5 | Booking message network error handling | Done |
 | B6 | Release checklist doc (this file) | Done |

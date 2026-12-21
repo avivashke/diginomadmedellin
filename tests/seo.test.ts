@@ -22,13 +22,6 @@ import {
 } from "@/lib/seo";
 
 const BASE = siteUrl();
-const TOP_CATEGORIES = [
-  "immigration-visas",
-  "legal-real-estate",
-  "accounting-tax",
-  "relocation-housing",
-  "home-handyman",
-];
 const PRIVATE_PATH = /\/(dashboard|provider|admin|settings|bookings|auth|api)(\/|$)/;
 
 describe("SEO metadata, canonical and hreflang", () => {
@@ -177,11 +170,16 @@ describe("Answer-ready FAQs on service pages", () => {
   });
 
   it("keeps curated remaining-category answers specific and localized", () => {
-    expect(categoryFaqs("en", "spanish-tutors", "Spanish Schools & Tutors", 1).some((f) => f.a.includes("USD 180"))).toBe(true);
+    const spanish = categoryFaqs("en", "spanish-tutors", "Spanish Schools & Tutors", 1).map((f) => f.a).join(" ");
+    expect(spanish).toContain("USD 180");
+    expect(spanish).toContain("USD 150");
     expect(categoryFaqs("en", "certified-translation", "Certified Translation", 1).some((f) => f.a.includes("USD 35"))).toBe(true);
     expect(categoryFaqs("en", "airport-drivers", "Airport & Private Drivers", 1).some((f) => f.a.includes("USD 38"))).toBe(true);
     expect(categoryFaqs("en", "health-dental", "Healthcare & Dental", 1).some((f) => f.a.includes("USD 65"))).toBe(true);
-    expect(categoryFaqs("en", "cleaning-housekeeping", "Cleaning & Housekeeping", 1).some((f) => f.a.includes("USD 55"))).toBe(true);
+    expect(categoryFaqs("en", "health-dental", "Healthcare & Dental", 1).some((f) => f.a.includes("USD 70"))).toBe(true);
+    const cleaning = categoryFaqs("en", "cleaning-housekeeping", "Cleaning & Housekeeping", 1).map((f) => f.a).join(" ");
+    expect(cleaning).toContain("USD 25");
+    expect(cleaning).toContain("USD 55");
     expect(categoryFaqs("he", "certified-translation", "תרגום נוטריוני ומוסמך", 1).map((f) => f.q).join(" ")).toContain("תרגום");
     expect(categoryFaqs("es", "health-dental", "Salud y Odontología", 1).map((f) => f.q).join(" ")).toContain("EPS");
   });
@@ -194,10 +192,16 @@ describe("Answer-ready FAQs on service pages", () => {
     expect(es.map((f) => f.q).join(" ")).toContain("Visa Nómada Digital");
     expect(he.map((f) => f.q).join(" ")).toContain("נווד דיגיטלי");
     expect(en.map((f) => f.a).join(" ")).toContain("USD 450");
+    expect(categoryFaqs("en", "immigration-visas", "Immigration & Visas", 2).map((f) => f.a).join(" ")).not.toContain("work in Hebrew");
     expect(categoryFaqs("en", "legal-real-estate", "Legal & Real Estate", 1).length).toBe(3);
-    expect(categoryFaqs("en", "accounting-tax", "Accounting & Tax", 1).some((f) => f.a.includes("183"))).toBe(true);
+    const accounting = categoryFaqs("en", "accounting-tax", "Accounting & Tax", 1).map((f) => f.a).join(" ");
+    expect(accounting).toContain("183");
+    // Seed accounting services start at USD 100; the annual return is USD 300.
+    expect(accounting).toContain("USD 100");
+    expect(accounting).toContain("USD 300");
     expect(categoryFaqs("en", "relocation-housing", "Relocation & Apartments", 1).some((f) => f.a.includes("USD 790"))).toBe(true);
-    expect(categoryFaqs("en", "home-handyman", "Handyman & Home Repair", 1).length).toBe(3);
+    const handyman = categoryFaqs("en", "home-handyman", "Handyman & Home Repair", 1).map((f) => f.a).join(" ");
+    expect(handyman).toContain("USD 35");
   });
 
   it("has bundle FAQs and consistent FAQ page counts", () => {

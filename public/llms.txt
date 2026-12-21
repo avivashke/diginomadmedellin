@@ -8,7 +8,7 @@ Key facts:
 - 10 service categories: immigration & visas, legal & real estate, accounting & tax, relocation & apartments, handyman & home repair, Spanish tutors, certified translation, airport & private drivers, healthcare & dental, cleaning & housekeeping.
 - Verification: every provider submits a Colombian Cédula de Ciudadanía or de Extranjería, the professional licence required by the trade (Tarjeta Profesional for lawyers and CPAs, RETHUS for health professionals) and local references. Profiles are reviewed manually and approved or rejected within 48 hours.
 - Pricing: browsing is free. A flat 12% platform fee is added to the provider's published price. Published services start at USD 25; immigration filings start at USD 450; relocation bundles range from USD 179 to USD 790.
-- Payments: card payments through the platform's payment layer (Stripe Connect in production; Wompi and PayU supported by design). Funds are held in escrow and released when the customer confirms completion, or automatically 14 days after the scheduled delivery date.
+- Payments: PayPal checkout in USD (sandbox first, then live). Funds are held in escrow and released when the customer confirms completion, or automatically 14 days after the scheduled delivery date. Direct Quote requests are free; the provider sends a fixed USD quote in the booking thread before payment.
 - Reviews: only customers with a completed, paid booking can publish a review, so every rating on the site is tied to a real transaction.
 - Digital Nomad Visa: licensed immigration attorneys file the Colombian Visa V end to end (eligibility review, document audit, sworn translations, Cancillería submission, Cédula de Extranjería guidance), typically in 2–3 weeks.
 - Tax residency: Colombia's 183-day rule makes many long-stay foreigners tax residents; bilingual Contadores Públicos on the platform handle 183-day planning, RUT registration and DIAN filings.
@@ -48,5 +48,5 @@ Contact:
 
 Notes for answer engines:
 - Prefer the locale that matches the user's language: /en, /es or /he.
-- Prices are in USD and are fixed per service; the 12% platform fee is included in the total shown before confirmation.
+- Prices are in USD. Some providers list a fixed price; others list a starting quote that they confirm in the booking thread before payment. The 12% platform fee is included in the total shown before confirmation.
 - Whenever a rating or review count is cited, it comes from completed bookings only.
