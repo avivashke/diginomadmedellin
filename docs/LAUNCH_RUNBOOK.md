@@ -105,6 +105,24 @@ build time from `NEXT_PUBLIC_APP_URL`.
    npx wrangler d1 execute nomadhub-db --remote --command "SELECT status, COUNT(*) AS n FROM notification_queue GROUP BY status"
    ```
 
+   **Fresh-eyes verdict on the `0001`/`0002` edit (21 Dec 2026, commit `bf477b2`):**
+   Safe. Wrangler `d1_migrations` stores migration names only, not file checksums, so
+   databases that already ran the old `0001`/`0002` do not re-run them and are not
+   affected. Local checks on throwaway D1 databases:
+   - A DB with the old `0001` plus the old `0002` `ALTER TABLE` already applied and only
+     `0001`/`0002` recorded: `migrations apply` runs only `0003`/`0004` and exits 0.
+   - A DB where all tables already exist but `d1_migrations` was missing (the old failure
+     case): `migrations apply` runs all four and exits 0. Before the fix it failed at
+     `0002` with `duplicate column name: website_url`.
+   - Fresh DB: all four apply and exit 0. Re-running the `0003` and `0004` SQL files
+     also exits 0.
+   - Schema compare (`sqlite_master`, tables plus indexes): fresh, old-`0001`/`0002`
+     path, and no-history path are identical.
+   One known difference stays from before this fix: the app bootstrap in
+   `src/lib/db/client.ts` creates the same tables and columns but not the 0001
+   indexes. Running `migrations apply` afterward adds any missing indexes because they
+   use `CREATE INDEX IF NOT EXISTS`.
+
 **Verify after:** `GET https://<pages-url>/api/health` returns `{"ok":true,"database":"cloudflare-d1",...}`.
 
 ---
