@@ -72,12 +72,38 @@ build time from `NEXT_PUBLIC_APP_URL`.
      symlink rights, use the diagnostic command
      `npx next-on-pages --skip-build --disableChunksDedup` only to inspect the output; do not deploy
      that output.
-4. Apply D1 migrations (remote), only after the binding exists:
+4. Apply D1 migrations (remote), only after the binding exists and Aviv approves (A14).
+   First run the read-only preflight:
+   ```bash
+   npx wrangler d1 execute nomadhub-db --remote --command "SELECT name FROM d1_migrations ORDER BY id"
+   npx wrangler d1 execute nomadhub-db --remote --command "PRAGMA table_info(providers)"
+   ```
+   Expected remote state before this step: `0001_init.sql` and `0002_real_providers_and_paypal.sql` are
+   recorded in `d1_migrations` (or the DB was created only by app bootstrap and has no
+   `d1_migrations` table yet). Both cases now work with:
    ```bash
    npx wrangler d1 migrations apply nomadhub-db --remote
    ```
-   The app also bootstraps tables and seed data on the first request (`/api/health`).
-   After the merge, Antigravity's `migrations/0003_leads.sql` is part of the repo. Apply it only after Aviv approves (A14). It zeroes rating rows for providers with no reviews.
+   The chain was checked locally on a fresh D1 and on a bootstrapped D1 with no `d1_migrations`
+   history. `0002` is a no-op because `0001` now creates `providers.website_url`; this stops the
+   old `duplicate column name: website_url` error from blocking `0003` and `0004`.
+   What this changes on remote D1:
+   - `0003_leads.sql`: creates table `lead_inquiries` and index `idx_lead_inquiries_status`;
+     sets `rating_avg = 0, review_count = 0` for providers with no rows in `reviews`.
+   - `0004_notification_queue.sql`: creates table `notification_queue` and indexes
+     `idx_notification_queue_status`, `idx_notification_queue_booking`. It adds no rows and sends
+     nothing; queue rows stay `status = 'dry_run'`.
+   - Writes 4 rows to `d1_migrations` (or checks off the pending `0003`/`0004` rows).
+   Optional backup before apply:
+   ```bash
+   npx wrangler d1 export nomadhub-db --remote --output=nomadhub-db-backup-$(date +%F).sql
+   ```
+   After apply, verify (read-only):
+   ```bash
+   npx wrangler d1 execute nomadhub-db --remote --command "SELECT name FROM d1_migrations ORDER BY id"
+   npx wrangler d1 execute nomadhub-db --remote --command "SELECT COUNT(*) AS n FROM lead_inquiries"
+   npx wrangler d1 execute nomadhub-db --remote --command "SELECT status, COUNT(*) AS n FROM notification_queue GROUP BY status"
+   ```
 
 **Verify after:** `GET https://<pages-url>/api/health` returns `{"ok":true,"database":"cloudflare-d1",...}`.
 
