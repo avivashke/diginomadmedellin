@@ -54,7 +54,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
         <p>
           {isHe
             ? "המידע נשמר בתשתיות ענן מאובטחות (Cloudflare D1 / Workers / Pages). עיבוד תשלומים והתראות אימייל/וואטסאפ מועבר אך ורק לספקי התשתית הרלוונטיים לפי הצורך המבצעי."
-            : "Data is hosted on Cloudflare D1/Pages infrastructure. Payment processing and notifications (Stripe Connect/Wompi, Resend, WhatsApp Cloud API when configured) receive only data needed to execute your request."}
+            : "Data is hosted on Cloudflare D1/Pages infrastructure. Payment processing and notifications (PayPal when configured, Resend, WhatsApp Cloud API when configured) receive only data needed to execute your request."}
         </p>
         <h2 className="font-semibold text-ink-900">
           {isHe ? "3. זכויות עיון, תיקון ומחיקה (סעיפים 13–14)" : "3. Your Rights: Access, Export & Full Deletion"}
