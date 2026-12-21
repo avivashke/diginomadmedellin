@@ -33,17 +33,31 @@ export async function GET() {
   return NextResponse.json({ leads: rows.results ?? [] });
 }
 
+const MAX_LEAD_BODY_BYTES = 8192;
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 const leadSchema = z.object({
-  fullName: z.string().min(2).max(100),
-  email: z.string().email().max(160),
-  whatsappPhone: z.string().max(40).optional(),
+  fullName: z.string().trim().min(2).max(100),
+  email: z.string().trim().email().max(160),
+  whatsappPhone: z.string().trim().max(40).optional(),
   inquiryType: z.enum(["quote", "booking", "bundle"]).default("quote"),
-  providerId: z.string().optional(),
-  serviceId: z.string().optional(),
-  bundleId: z.string().optional(),
-  preferredDate: z.string().max(40).optional(),
-  notes: z.string().min(4).max(1500),
+  providerId: z.string().trim().max(80).optional(),
+  serviceId: z.string().trim().max(80).optional(),
+  bundleId: z.string().trim().max(80).optional(),
+  preferredDate: z.string().trim().max(40).optional(),
+  notes: z.string().trim().min(4).max(1500),
   locale: z.enum(["en", "es", "he"]).optional().default("he"),
+  // Honeypot fields — legitimate clients leave these empty
+  website: z.string().max(200).optional(),
+  honeypot: z.string().max(200).optional(),
 });
 
 export async function POST(request: Request) {
@@ -54,14 +68,33 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Too many requests. Please try again in a minute." }, { status: 429 });
   }
 
+  const contentLength = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(contentLength) && contentLength > MAX_LEAD_BODY_BYTES) {
+    return NextResponse.json({ error: "Payload too large." }, { status: 413 });
+  }
+
+  let body: unknown;
   try {
-    const body = await request.json();
+    const rawText = await request.text();
+    if (new TextEncoder().encode(rawText).byteLength > MAX_LEAD_BODY_BYTES) {
+      return NextResponse.json({ error: "Payload too large." }, { status: 413 });
+    }
+    body = JSON.parse(rawText);
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
+  }
+
+  try {
     const parsed = leadSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message ?? "Please complete all required fields." },
         { status: 400 }
       );
+    }
+
+    if (parsed.data.website?.trim() || parsed.data.honeypot?.trim()) {
+      return NextResponse.json({ ok: true, ignored: true });
     }
 
     const db = await ensureDatabaseReady();
@@ -132,6 +165,13 @@ export async function POST(request: Request) {
       estimatedCents,
     });
 
+    const safeTitle = escapeHtml(title);
+    const safeName = escapeHtml(cleanName);
+    const safeEmail = escapeHtml(cleanEmail);
+    const safeWa = escapeHtml(cleanWa ?? "Not provided");
+    const safeDate = escapeHtml(parsed.data.preferredDate ?? "Flexible");
+    const safeNotes = escapeHtml(parsed.data.notes.trim());
+
     const baseUrl = getAppBaseUrl(request.url);
     await Promise.all([
       notifyAdminLead({
@@ -139,11 +179,11 @@ export async function POST(request: Request) {
         replyTo: cleanEmail,
         html: `
           <h2>New ColomBase Lead (${leadId})</h2>
-          <p><strong>Request:</strong> ${title} (${estimatedCents > 0 ? formatUsd(estimatedCents) : "Custom quote"})</p>
-          <p><strong>Customer:</strong> ${cleanName} (${cleanEmail})</p>
-          <p><strong>WhatsApp / Phone:</strong> ${cleanWa ?? "Not provided"}</p>
-          <p><strong>Preferred Date:</strong> ${parsed.data.preferredDate ?? "Flexible"}</p>
-          <p><strong>Notes:</strong><br/>${parsed.data.notes.trim()}</p>
+          <p><strong>Request:</strong> ${safeTitle} (${estimatedCents > 0 ? formatUsd(estimatedCents) : "Custom quote"})</p>
+          <p><strong>Customer:</strong> ${safeName} (${safeEmail})</p>
+          <p><strong>WhatsApp / Phone:</strong> ${safeWa}</p>
+          <p><strong>Preferred Date:</strong> ${safeDate}</p>
+          <p><strong>Notes:</strong><br/>${safeNotes}</p>
           <p><a href="${baseUrl}/he/admin">Open Admin Control Center →</a></p>
         `,
       }),
@@ -151,8 +191,8 @@ export async function POST(request: Request) {
         to: cleanEmail,
         subject: `We received your ColomBase request: ${title}`,
         html: `
-          <p>Hi ${cleanName},</p>
-          <p>Thank you for submitting your request on <strong>ColomBase</strong> (<code>${leadId}</code>) for <strong>${title}</strong>.</p>
+          <p>Hi ${safeName},</p>
+          <p>Thank you for submitting your request on <strong>ColomBase</strong> (<code>${leadId}</code>) for <strong>${safeTitle}</strong>.</p>
           <p>Our Medellín coordination team is reviewing your details and will reply by email${cleanWa ? " / WhatsApp" : ""} with availability and next steps.</p>
           <p>Want to track messages and quotes in your dashboard? <a href="${baseUrl}/${parsed.data.locale}/auth/signup">Create a free ColomBase account</a> using this email address.</p>
         `,
