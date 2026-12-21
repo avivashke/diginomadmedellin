@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Button, Card, Input } from "@/components/ui/primitives";
 
+export const runtime = "edge";
+
 export default function ResetPasswordPage() {
   const params = useParams<{ locale: string }>();
   const searchParams = useSearchParams();

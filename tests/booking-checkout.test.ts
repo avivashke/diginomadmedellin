@@ -564,6 +564,17 @@ describe("Booking checkout and escrow state machine", () => {
     expect(state.db.audits.map((a) => a.action)).toContain("booking.escrow_released");
   });
 
+  it("rejects whitespace-only notes without creating a booking", async () => {
+    const res = await createBookingRequest({
+      bookingType: "quote",
+      providerId: "prov_1",
+      notes: "      ",
+      locale: "en",
+    });
+    expect(res.status).toBe(400);
+    expect(state.db.bookings).toHaveLength(0);
+  });
+
   it("duplicate pay_escrow submit captures only once", async () => {
     const bookingId = await newQuoteBooking();
     state.user = customer;

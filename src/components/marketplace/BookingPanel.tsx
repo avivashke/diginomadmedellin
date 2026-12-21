@@ -48,7 +48,13 @@ export function BookingPanel({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isLoggedIn) {
-      router.push(`/${locale}/auth/login?next=/${locale}/providers`);
+      // Return the guest to this provider page after login.
+      const here = window.location.pathname + window.location.search;
+      router.push(`/${locale}/auth/login?next=${encodeURIComponent(here)}`);
+      return;
+    }
+    if (notes.trim().length < 6) {
+      setError("Please describe your request in at least 6 characters.");
       return;
     }
     // Ignore double clicks before React re-renders the disabled button.
@@ -123,7 +129,7 @@ export function BookingPanel({
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
         {mode === "booking" && services.length > 0 && (
           <div>
             <label className="mb-1 block text-xs font-semibold text-ink-700">Select Service</label>

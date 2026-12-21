@@ -5,6 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import { LockKeyhole, ShieldCheck } from "lucide-react";
 import { Button, Card, Input } from "@/components/ui/primitives";
 
+export const runtime = "edge";
+
 export default function AdminSetupPage() {
   const params = useParams<{ locale: string }>();
   const locale = params?.locale ?? "he";

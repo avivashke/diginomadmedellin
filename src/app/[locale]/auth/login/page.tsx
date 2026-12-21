@@ -6,6 +6,9 @@ import { useParams, useRouter } from "next/navigation";
 import { Mail, ShieldCheck } from "lucide-react";
 import { getDictionary, type Locale } from "@/i18n";
 import { Button, Card, Input } from "@/components/ui/primitives";
+import { safeLocalNextPath } from "@/lib/utils";
+
+export const runtime = "edge";
 
 export default function LoginPage() {
   const params = useParams<{ locale: string }>();
@@ -43,6 +46,14 @@ export default function LoginPage() {
         }
         setError(data.error ?? "Invalid credentials.");
         setLoading(false);
+        return;
+      }
+      const nextParam = new URLSearchParams(window.location.search).get("next");
+      const nextPath = safeLocalNextPath(nextParam, locale);
+      if (nextPath) {
+        // Full navigation so the destination renders with the new session cookie,
+        // not a cached logged-out RSC payload.
+        window.location.assign(nextPath);
         return;
       }
       router.push(data.redirectTo ?? `/${locale}/dashboard`);

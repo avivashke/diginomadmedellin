@@ -8,6 +8,7 @@ import { hashPassword, signSessionToken, verifyPassword, verifySessionToken } fr
 import { calculateCommission } from "@/lib/payments";
 import { classifyByKeywords } from "@/lib/whatsapp/classifier";
 import { checkRateLimit, validateDocumentUpload } from "@/lib/security/rate-limit";
+import { paymentNotice, safeLocalNextPath } from "@/lib/utils";
 
 describe("Auth Crypto (Cloudflare workerd PBKDF2 100k + HMAC)", () => {
   it("hashes and verifies passwords with 100k iterations", async () => {
@@ -77,6 +78,31 @@ describe("WhatsApp Multilingual Category Router", () => {
     expect(classifyByKeywords("צריך אינסטלטור או הנדימן באל פובלאדו")).toBe("home-handyman");
     expect(classifyByKeywords("Need MDE airport pickup SUV tomorrow")).toBe("airport-drivers");
     expect(classifyByKeywords("Looking for a Spanish tutor in Laureles")).toBe("spanish-tutors");
+  });
+});
+
+describe("Post-login redirect and payment notices", () => {
+  it("keeps only same-locale relative next paths", () => {
+    expect(safeLocalNextPath("/en/providers/colombian-passport-visas", "en")).toBe(
+      "/en/providers/colombian-passport-visas"
+    );
+    expect(safeLocalNextPath("/es/bundles?x=1", "es")).toBe("/es/bundles?x=1");
+    expect(safeLocalNextPath("//evil.test/en", "en")).toBeNull();
+    expect(safeLocalNextPath("/\\evil.test", "en")).toBeNull();
+    expect(safeLocalNextPath("https://evil.test/en", "en")).toBeNull();
+    expect(safeLocalNextPath("/he/dashboard", "en")).toBeNull();
+    expect(safeLocalNextPath("javascript:alert(1)", "en")).toBeNull();
+    expect(safeLocalNextPath(null, "en")).toBeNull();
+  });
+
+  it("maps payment query codes to fixed messages and ignores unknown codes", () => {
+    expect(paymentNotice("paid")?.tone).toBe("success");
+    expect(paymentNotice("failed")?.message).toContain("try again");
+    expect(paymentNotice("cancelled")?.message).toContain("No money was held");
+    expect(paymentNotice("unavailable")?.tone).toBe("error");
+    expect(paymentNotice("forbidden")?.tone).toBe("error");
+    expect(paymentNotice("<script>")).toBeNull();
+    expect(paymentNotice(null)).toBeNull();
   });
 });
 
