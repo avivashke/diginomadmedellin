@@ -69,6 +69,72 @@ test("non-admin customer gets 403 from queue API and is redirected away from adm
   await page.waitForURL("**/en/dashboard");
 });
 
+test("new direct-quote request creates one dry_run queue row that the admin view shows, with no send", async ({
+  page,
+  request,
+}) => {
+  // 1. A customer signs up (this sets the session cookie) and sends a free quote request.
+  const email = `e2e_queue_${Date.now()}_${Math.floor(Math.random() * 1e6)}@nomadhub.test`;
+  const signup = await request.post("/api/auth/signup", {
+    data: {
+      fullName: "E2E Queue Customer",
+      email,
+      password: "StrongPass!2026",
+      preferredLanguage: "en",
+      role: "customer",
+      consentAccepted: true,
+    },
+  });
+  expect(signup.ok()).toBeTruthy();
+
+  const bookingRes = await request.post("/api/bookings", {
+    data: {
+      bookingType: "quote",
+      providerId: "prov_colombianpassport",
+      notes: `Direct quote queue check ${Date.now()}`,
+      locale: "en",
+    },
+  });
+  expect(bookingRes.ok()).toBeTruthy();
+  const booking = (await bookingRes.json()) as { ok: boolean; bookingId: string };
+  expect(booking.ok).toBe(true);
+  expect(booking.bookingId).toMatch(/^bk_/);
+
+  // 2. Login as admin and read the queue through the read-only API.
+  const externalRequests = trackExternalRequests(page);
+  await loginAsAdmin(page);
+
+  const apiRes = await page.request.get("/api/admin/notification-queue");
+  expect(apiRes.status()).toBe(200);
+  const data = (await apiRes.json()) as {
+    notifications: Array<{
+      id: string;
+      booking_id: string;
+      status: string;
+      template_key: string;
+      recipient_role: string;
+    }>;
+    readOnly: boolean;
+  };
+  expect(data.readOnly).toBe(true);
+  expect(data.notifications.every((n) => n.status === "dry_run")).toBe(true);
+  const mine = data.notifications.filter((n) => n.booking_id === booking.bookingId);
+  expect(mine).toHaveLength(1);
+  expect(mine[0]?.status).toBe("dry_run");
+  expect(mine[0]?.template_key).toBe("lead_new_request");
+  expect(mine[0]?.recipient_role).toBe("provider");
+
+  // 3. The admin panel renders the new row, and the queue has no write handler.
+  const panel = page.getByTestId("dry-run-queue");
+  await expect(panel).toBeVisible();
+  await expect(panel.locator(`a[href="/en/bookings/${booking.bookingId}"]`)).toHaveCount(1);
+  const write = await page.request.post("/api/admin/notification-queue", { data: {} });
+  expect(write.status()).toBe(405);
+
+  // 4. No external request left the browser (no email, PayPal or WhatsApp call).
+  expect(externalRequests).toEqual([]);
+});
+
 test("admin panel renders all dry_run rows, read-only, with no send controls", async ({
   page,
 }) => {

@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@cloudflare/next-on-pages", () => ({
@@ -145,6 +147,27 @@ describe("Sitemap and robots", () => {
         expect(disallow).toContain(path);
       }
       expect(rule.allow).toBe("/");
+    }
+  });
+});
+
+describe("llms.txt indexing readiness", () => {
+  it("uses the canonical host, current payment facts and no private URLs", () => {
+    const txt = fs.readFileSync(path.resolve(process.cwd(), "public/llms.txt"), "utf8");
+    expect(txt).toContain(`Canonical host (current): ${BASE}`);
+    expect(txt).toContain(`Sitemap: ${BASE}/sitemap.xml`);
+    expect(txt).toContain("direct_quote");
+    // Current code does not use these payment providers.
+    expect(txt).not.toMatch(/stripe|wompi|payu/i);
+    // Every hard-coded URL points at the canonical host.
+    for (const url of txt.match(/https:\/\/[^\s)]+/g) ?? []) {
+      expect(url.startsWith(`${BASE}/`) || url === BASE).toBe(true);
+    }
+    // No admin, dashboard or API URL is suggested to answer engines.
+    for (const line of txt.split(/\r?\n/)) {
+      if (line.includes("http")) {
+        expect(line).not.toMatch(PRIVATE_PATH);
+      }
     }
   });
 });
