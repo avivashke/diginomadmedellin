@@ -34,6 +34,7 @@ export interface CloudflareEnv {
   CRON_SECRET?: string;
   OPENAI_API_KEY?: string;
   OPENAI_MODEL?: string;
+  NOTIFICATION_QUEUE_ENABLED?: string;
 }
 
 export function getEnv(): CloudflareEnv {
@@ -174,6 +175,13 @@ const SCHEMA_STATEMENTS = [
     title TEXT NOT NULL, notes TEXT NOT NULL, preferred_date TEXT,
     locale TEXT NOT NULL DEFAULT 'en', status TEXT NOT NULL DEFAULT 'new',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  `CREATE TABLE IF NOT EXISTS notification_queue (
+    id TEXT PRIMARY KEY, channel TEXT NOT NULL DEFAULT 'email', recipient TEXT NOT NULL,
+    reply_to TEXT, subject TEXT NOT NULL, body_html TEXT NOT NULL,
+    entity_type TEXT NOT NULL, entity_id TEXT, status TEXT NOT NULL DEFAULT 'queued',
+    attempts INTEGER NOT NULL DEFAULT 0, last_error TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')), processed_at TEXT
   )`,
 ];
 

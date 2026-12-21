@@ -11,8 +11,7 @@ const mockPrepare = vi.fn(() => ({
     run: mockRun,
   })),
 }));
-const mockNotifyAdminLead = vi.fn();
-const mockSendNotificationEmail = vi.fn();
+const mockEnqueueNotification = vi.fn();
 
 vi.mock("@/lib/auth/session", () => ({
   getCurrentUser: () => mockGetCurrentUser(),
@@ -31,8 +30,10 @@ vi.mock("@/lib/db/queries", () => ({
 
 vi.mock("@/lib/notifications", () => ({
   getAppBaseUrl: () => "https://colombase.pages.dev",
-  notifyAdminLead: (...args: unknown[]) => mockNotifyAdminLead(...args),
-  sendNotificationEmail: (...args: unknown[]) => mockSendNotificationEmail(...args),
+}));
+
+vi.mock("@/lib/notifications/queue", () => ({
+  enqueueNotification: (...args: unknown[]) => mockEnqueueNotification(...args),
 }));
 
 import { GET, POST } from "@/app/api/leads/route";
@@ -169,8 +170,7 @@ describe("POST /api/leads (Abuse Defences)", () => {
     expect(data.ok).toBe(true);
     expect(data.ignored).toBe(true);
     expect(mockPrepare).not.toHaveBeenCalled();
-    expect(mockNotifyAdminLead).not.toHaveBeenCalled();
-    expect(mockSendNotificationEmail).not.toHaveBeenCalled();
+    expect(mockEnqueueNotification).not.toHaveBeenCalled();
   });
 
   it("enforces 10 requests/min rate limit with 429", async () => {
@@ -197,15 +197,14 @@ describe("POST /api/leads (Abuse Defences)", () => {
     expect(blocked.status).toBe(429);
   });
 
-  it("persists a valid provider quote lead and notifies admin + customer", async () => {
+  it("persists a valid provider quote lead and enqueues admin + customer notifications without sending", async () => {
     mockFirst.mockResolvedValue({
       id: "prov_expat",
       display_name: "ExpatGroup Medellín",
       starting_price_cents: 45000,
     });
     mockRun.mockResolvedValue({ success: true });
-    mockNotifyAdminLead.mockResolvedValue({ delivered: false, mode: "demo" });
-    mockSendNotificationEmail.mockResolvedValue({ delivered: false, mode: "demo" });
+    mockEnqueueNotification.mockResolvedValue("nq_test_1");
 
     const req = makeLeadRequest({
       fullName: "Dana Cohen",
@@ -223,7 +222,6 @@ describe("POST /api/leads (Abuse Defences)", () => {
     expect(data.ok).toBe(true);
     expect(data.leadId).toMatch(/^lead_/);
     expect(mockRun).toHaveBeenCalledTimes(1);
-    expect(mockNotifyAdminLead).toHaveBeenCalledTimes(1);
-    expect(mockSendNotificationEmail).toHaveBeenCalledTimes(1);
+    expect(mockEnqueueNotification).toHaveBeenCalledTimes(2);
   });
 });

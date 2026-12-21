@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
-import { ensureDatabaseReady } from "@/lib/db/client";
+import { ensureDatabaseReady, getEnvVar } from "@/lib/db/client";
 import { logAudit } from "@/lib/db/queries";
 import type { LeadInquiryRow } from "@/lib/db/types";
-import { getAppBaseUrl, notifyAdminLead, sendNotificationEmail } from "@/lib/notifications";
+import { getAppBaseUrl } from "@/lib/notifications";
+import { enqueueNotification } from "@/lib/notifications/queue";
 import { enforceApiRateLimit, isSameOriginRequest } from "@/lib/security/csrf";
 import { formatUsd, generateId } from "@/lib/utils";
 
@@ -173,11 +174,17 @@ export async function POST(request: Request) {
     const safeNotes = escapeHtml(parsed.data.notes.trim());
 
     const baseUrl = getAppBaseUrl(request.url);
+    const adminRecipient = getEnvVar("ADMIN_EMAIL")?.trim() || "admin-inbox";
+
     await Promise.all([
-      notifyAdminLead({
-        subject: `[ColomBase Lead] ${title} — ${cleanName}`,
+      enqueueNotification(db, {
+        channel: "email",
+        recipient: adminRecipient,
         replyTo: cleanEmail,
-        html: `
+        subject: `[ColomBase Lead] ${title} — ${cleanName}`,
+        entityType: "lead_inquiry",
+        entityId: leadId,
+        bodyHtml: `
           <h2>New ColomBase Lead (${leadId})</h2>
           <p><strong>Request:</strong> ${safeTitle} (${estimatedCents > 0 ? formatUsd(estimatedCents) : "Custom quote"})</p>
           <p><strong>Customer:</strong> ${safeName} (${safeEmail})</p>
@@ -187,10 +194,13 @@ export async function POST(request: Request) {
           <p><a href="${baseUrl}/he/admin">Open Admin Control Center →</a></p>
         `,
       }),
-      sendNotificationEmail({
-        to: cleanEmail,
+      enqueueNotification(db, {
+        channel: "email",
+        recipient: cleanEmail,
         subject: `We received your ColomBase request: ${title}`,
-        html: `
+        entityType: "lead_inquiry",
+        entityId: leadId,
+        bodyHtml: `
           <p>Hi ${safeName},</p>
           <p>Thank you for submitting your request on <strong>ColomBase</strong> (<code>${leadId}</code>) for <strong>${safeTitle}</strong>.</p>
           <p>Our Medellín coordination team is reviewing your details and will reply by email${cleanWa ? " / WhatsApp" : ""} with availability and next steps.</p>
