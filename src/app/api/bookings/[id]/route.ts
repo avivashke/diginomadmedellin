@@ -4,7 +4,7 @@ import { ensureDatabaseReady } from "@/lib/db/client";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getBookingDetail, getCommissionRateBps, getAutoReleaseDays, logAudit } from "@/lib/db/queries";
 import { releaseEscrowForBooking } from "@/lib/escrow/release";
-import { calculateCommission, getPaymentProvider } from "@/lib/payments";
+import { calculateCommission, getPaymentProvider, isPayPalConfigured } from "@/lib/payments";
 import { isSameOriginRequest } from "@/lib/security/csrf";
 import { generateId } from "@/lib/utils";
 
@@ -117,6 +117,17 @@ export async function PATCH(
 
   if (parsed.data.action === "pay_escrow") {
     if (!isCustomer && !isAdmin) return NextResponse.json({ error: "Only customer can pay." }, { status: 403 });
+    // In direct_quote mode no online payment exists. Refuse the action so the
+    // internal tracker never records a fake captured payment.
+    if (!isPayPalConfigured()) {
+      return NextResponse.json(
+        {
+          error:
+            "Online payment is not enabled yet. Agree the quote with the provider in this thread and pay them directly.",
+        },
+        { status: 400 }
+      );
+    }
     if (booking.status === "cancelled") {
       return NextResponse.json({ error: "Cancelled booking cannot be paid." }, { status: 400 });
     }

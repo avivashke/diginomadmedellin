@@ -508,7 +508,8 @@ describe("Booking checkout and escrow state machine", () => {
   beforeEach(() => {
     state.db = new FakeD1();
     state.user = customer;
-    state.paypalConfigured = false;
+    // Escrow mode: PayPal keys are set, so pay_escrow is allowed.
+    state.paypalConfigured = true;
     state.captureCalls = 0;
     state.captureImpl = null;
     state.releaseCalls = 0;
@@ -699,6 +700,42 @@ describe("Booking checkout and escrow state machine", () => {
     expect(state.db.bookings[0].escrow_status).toBe("refunded");
     expect((await patchBookingRequest(bookingId, { action: "refund" })).status).toBe(400);
     expect(state.refundCalls).toBe(1);
+  });
+});
+
+describe("direct_quote mode (no PayPal keys)", () => {
+  beforeEach(() => {
+    state.db = new FakeD1();
+    state.user = customer;
+    state.paypalConfigured = false;
+    state.captureCalls = 0;
+    state.captureImpl = null;
+    state.releaseCalls = 0;
+    state.refundCalls = 0;
+  });
+
+  it("rejects pay_escrow and records no mock payment", async () => {
+    const id = await newQuoteBooking();
+    state.user = customer;
+    const res = await patchBookingRequest(id, { action: "pay_escrow" });
+    expect(res.status).toBe(400);
+    const data = (await res.json()) as { error: string };
+    expect(data.error).toMatch(/not enabled/i);
+    expect(state.captureCalls).toBe(0);
+    expect(state.db.payments).toHaveLength(0);
+    const booking = state.db.bookings.find((b) => b.id === id)!;
+    expect(booking.status).toBe("requested");
+    expect(booking.escrow_status).toBe("unpaid");
+    expect(booking.auto_release_at).toBeNull();
+  });
+
+  it("rejects admin pay_escrow too", async () => {
+    const id = await newQuoteBooking();
+    state.user = admin;
+    const res = await patchBookingRequest(id, { action: "pay_escrow" });
+    expect(res.status).toBe(400);
+    expect(state.captureCalls).toBe(0);
+    expect(state.db.payments).toHaveLength(0);
   });
 });
 

@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth/session";
 import { getBookingDetail } from "@/lib/db/queries";
 import { BookingActionsClient } from "@/components/bookings/BookingActionsClient";
 import { paymentNotice } from "@/lib/utils";
+import { isPayPalConfigured } from "@/lib/payments";
 
 export const runtime = "edge";
 
@@ -57,6 +58,7 @@ export default async function BookingDetailPage({
           isAdmin={isAdmin}
           locale={locale}
           notice={notice}
+          escrowPaymentsEnabled={isPayPalConfigured()}
         />
       </div>
     </div>

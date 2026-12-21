@@ -15,6 +15,7 @@ export function BookingActionsClient({
   isAdmin,
   locale,
   notice = null,
+  escrowPaymentsEnabled = false,
 }: {
   booking: BookingDetail;
   viewerRole: string;
@@ -23,6 +24,9 @@ export function BookingActionsClient({
   isAdmin: boolean;
   locale: string;
   notice?: PaymentNotice | null;
+  // True only when online checkout is configured (PayPal keys set).
+  // In direct_quote mode no money moves on the site, so the pay button stays hidden.
+  escrowPaymentsEnabled?: boolean;
 }) {
   const router = useRouter();
   const [messageBody, setMessageBody] = useState("");
@@ -254,17 +258,33 @@ export function BookingActionsClient({
               </div>
             )}
 
-            {/* Customer pays escrow on quote */}
-            {(isCustomer || isAdmin) && booking.escrow_status === "unpaid" && booking.amount_cents > 0 && booking.status !== "cancelled" && (
-              <Button
-                type="button"
-                disabled={busy}
-                className="w-full"
-                onClick={() => void runAction("pay_escrow")}
-              >
-                Pay & Hold in Escrow ({formatUsd(booking.amount_cents)})
-              </Button>
-            )}
+            {/* Customer pays escrow on quote (escrow/PayPal mode only) */}
+            {escrowPaymentsEnabled &&
+              (isCustomer || isAdmin) &&
+              booking.escrow_status === "unpaid" &&
+              booking.amount_cents > 0 &&
+              booking.status !== "cancelled" && (
+                <Button
+                  type="button"
+                  disabled={busy}
+                  className="w-full"
+                  onClick={() => void runAction("pay_escrow")}
+                >
+                  Pay & Hold in Escrow ({formatUsd(booking.amount_cents)})
+                </Button>
+              )}
+
+            {/* Direct quote mode: no online payment */}
+            {!escrowPaymentsEnabled &&
+              (isCustomer || isAdmin) &&
+              booking.escrow_status === "unpaid" &&
+              booking.amount_cents > 0 &&
+              booking.status !== "cancelled" && (
+                <p className="rounded-xl bg-sand-100 p-3 text-xs text-ink-700">
+                  Direct quote mode: no payment is taken on ColomBase. Agree the price with the
+                  provider in this thread and pay them directly.
+                </p>
+              )}
 
             {/* Provider starts work */}
             {(isProvider || isAdmin) && booking.status === "confirmed" && (
