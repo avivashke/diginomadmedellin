@@ -196,4 +196,34 @@ describe("POST /api/leads (Abuse Defences)", () => {
     );
     expect(blocked.status).toBe(429);
   });
+
+  it("persists a valid provider quote lead and notifies admin + customer", async () => {
+    mockFirst.mockResolvedValue({
+      id: "prov_expat",
+      display_name: "ExpatGroup Medellín",
+      starting_price_cents: 45000,
+    });
+    mockRun.mockResolvedValue({ success: true });
+    mockNotifyAdminLead.mockResolvedValue({ delivered: false, mode: "demo" });
+    mockSendNotificationEmail.mockResolvedValue({ delivered: false, mode: "demo" });
+
+    const req = makeLeadRequest({
+      fullName: "Dana Cohen",
+      email: "dana@example.com",
+      whatsappPhone: "+972501234567",
+      inquiryType: "quote",
+      providerId: "prov_expat",
+      notes: "Need Digital Nomad Visa help in El Poblado",
+      locale: "he",
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const data = (await res.json()) as { ok: boolean; leadId?: string };
+    expect(data.ok).toBe(true);
+    expect(data.leadId).toMatch(/^lead_/);
+    expect(mockRun).toHaveBeenCalledTimes(1);
+    expect(mockNotifyAdminLead).toHaveBeenCalledTimes(1);
+    expect(mockSendNotificationEmail).toHaveBeenCalledTimes(1);
+  });
 });

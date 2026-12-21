@@ -36,6 +36,14 @@ export function BookingPanel({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const submittingRef = useRef(false);
+  const [showGuestForm, setShowGuestForm] = useState(false);
+  const [guestName, setGuestName] = useState("");
+  const [guestEmail, setGuestEmail] = useState("");
+  const [guestWhatsapp, setGuestWhatsapp] = useState("");
+  const [guestWebsite, setGuestWebsite] = useState("");
+  const [guestBusy, setGuestBusy] = useState(false);
+  const [guestError, setGuestError] = useState("");
+  const [guestSuccessId, setGuestSuccessId] = useState("");
 
   const selectedService = services.find((s) => s.id === serviceId);
   const waDigits = whatsappPhone ? whatsappPhone.replace(/[^0-9]/g, "") : "";
@@ -44,6 +52,52 @@ export function BookingPanel({
         `Hi ${providerName}, I found you on ColomBase (Medellín) and would like to inquire about your services.`
       )}`
     : null;
+
+  const handleGuestLeadSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (guestName.trim().length < 2) {
+      setGuestError(locale === "he" ? "נא להזין שם מלא." : "Please enter your full name.");
+      return;
+    }
+    if (!guestEmail.includes("@")) {
+      setGuestError(locale === "he" ? "נא להזין כתובת אימייל תקינה." : "Please enter a valid email.");
+      return;
+    }
+    if (notes.trim().length < 4) {
+      setGuestError(locale === "he" ? "נא לתאר את הבקשה (לפחות 4 תווים)." : "Please describe your request (min 4 chars).");
+      return;
+    }
+    setGuestBusy(true);
+    setGuestError("");
+    try {
+      const res = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: guestName.trim(),
+          email: guestEmail.trim(),
+          whatsappPhone: guestWhatsapp.trim() || undefined,
+          inquiryType: "quote",
+          providerId,
+          preferredDate: preferredDate || undefined,
+          notes: notes.trim(),
+          locale,
+          website: guestWebsite || undefined,
+        }),
+      });
+      const data = (await res.json()) as { ok?: boolean; leadId?: string; error?: string };
+      setGuestBusy(false);
+      if (!res.ok || !data.ok) {
+        setGuestError(data.error ?? "Could not submit request.");
+        return;
+      }
+      setGuestSuccessId(data.leadId ?? "received");
+      setNotes("");
+    } catch {
+      setGuestBusy(false);
+      setGuestError("Network error while submitting request.");
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -197,41 +251,123 @@ export function BookingPanel({
                   ? "שלח פנייה ללא התחייבות"
                   : "Send Free Request"}
         </Button>
-
-        {(waHref || websiteUrl) && (
-          <div className="grid gap-2 border-t border-sand-200 pt-3">
-            {waHref && (
-              <a
-                href={waHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-900"
-              >
-                <MessageCircle className="h-4 w-4" />
-                {locale === "he" ? "שליחת הודעה ישירה ב-WhatsApp" : "Message Directly on WhatsApp"}
-              </a>
-            )}
-            {websiteUrl && (
-              <a
-                href={websiteUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-sand-300 bg-white px-4 py-2.5 text-xs font-semibold text-ink-800 hover:bg-sand-50"
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-                {locale === "he" ? "לאתר הרשמי של הספק" : "Visit Official Website"}
-              </a>
-            )}
-          </div>
-        )}
-
-        <p className="flex items-center justify-center gap-1.5 text-[11px] text-ink-500">
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
-          {isPayPalEnabled
-            ? "Protected PayPal Checkout · Direct messaging included"
-            : "Direct Medellín connection · No upfront fee required"}
-        </p>
       </form>
+
+      {!isLoggedIn && (
+        <div className="mt-3 border-t border-sand-200 pt-3">
+          {guestSuccessId ? (
+            <div className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-900">
+              <p className="font-semibold">
+                {locale === "he" ? "הפנייה נשלחה בהצלחה!" : "Quote request received!"}
+              </p>
+              <p className="mt-1 text-emerald-800">
+                {locale === "he"
+                  ? `מזהה פנייה: ${guestSuccessId}. צוות ColomBase יחזור אליך בהקדם.`
+                  : `Reference: ${guestSuccessId}. Our Medellín team will follow up shortly.`}
+              </p>
+            </div>
+          ) : !showGuestForm ? (
+            <button
+              type="button"
+              onClick={() => setShowGuestForm(true)}
+              className="w-full rounded-xl border border-emerald-700/30 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-900 transition-colors hover:bg-emerald-100/80"
+            >
+              {locale === "he"
+                ? "או שלח בקשת הצעת מחיר מהירה ללא הרשמה →"
+                : "Or request a free quote without an account →"}
+            </button>
+          ) : (
+            <form onSubmit={handleGuestLeadSubmit} noValidate className="space-y-2.5 rounded-xl bg-sand-50 p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-ink-800">
+                  {locale === "he" ? "פנייה מהירה ללא חשבון" : "Quick Quote (No Account Needed)"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowGuestForm(false)}
+                  className="text-[11px] text-ink-500 hover:underline"
+                >
+                  {locale === "he" ? "סגור" : "Close"}
+                </button>
+              </div>
+              <Input
+                type="text"
+                required
+                placeholder={locale === "he" ? "שם מלא" : "Full name"}
+                value={guestName}
+                onChange={(e) => setGuestName(e.target.value)}
+              />
+              <Input
+                type="email"
+                required
+                placeholder={locale === "he" ? "אימייל" : "Email address"}
+                value={guestEmail}
+                onChange={(e) => setGuestEmail(e.target.value)}
+              />
+              <Input
+                type="tel"
+                placeholder={locale === "he" ? "וואטסאפ / טלפון (אופציונלי)" : "WhatsApp / Phone (optional)"}
+                value={guestWhatsapp}
+                onChange={(e) => setGuestWhatsapp(e.target.value)}
+              />
+              <input
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="hidden"
+                value={guestWebsite}
+                onChange={(e) => setGuestWebsite(e.target.value)}
+              />
+              {guestError && <p className="text-xs font-medium text-red-600">{guestError}</p>}
+              <Button type="submit" disabled={guestBusy} variant="secondary" className="w-full" size="sm">
+                {guestBusy
+                  ? locale === "he"
+                    ? "שולח..."
+                    : "Sending..."
+                  : locale === "he"
+                    ? "שלח פנייה מהירה"
+                    : "Send Quick Quote"}
+              </Button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {(waHref || websiteUrl) && (
+        <div className="mt-3 grid gap-2 border-t border-sand-200 pt-3">
+          {waHref && (
+            <a
+              href={waHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-900"
+            >
+              <MessageCircle className="h-4 w-4" />
+              {locale === "he" ? "שליחת הודעה ישירה ב-WhatsApp" : "Message Directly on WhatsApp"}
+            </a>
+          )}
+          {websiteUrl && (
+            <a
+              href={websiteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-sand-300 bg-white px-4 py-2.5 text-xs font-semibold text-ink-800 hover:bg-sand-50"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              {locale === "he" ? "לאתר הרשמי של הספק" : "Visit Official Website"}
+            </a>
+          )}
+        </div>
+      )}
+
+      <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-ink-500">
+        <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
+        {isPayPalEnabled
+          ? "Protected PayPal Checkout · Direct messaging included"
+          : "Direct Medellín connection · No upfront fee required"}
+      </p>
     </Card>
   );
 }
