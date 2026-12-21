@@ -1,40 +1,46 @@
 # ColomBase
 
-> ColomBase is a trilingual (English, Spanish, Hebrew) marketplace that connects foreigners in Medellín, Colombia with identity-verified local service providers at fixed USD prices, with escrow-protected booking.
+> ColomBase is a trilingual (English, Spanish, Hebrew) marketplace that connects foreigners in Medellín, Colombia — digital nomads, expats, long-stay tourists and relocating families — with vetted local service providers at published USD prices, with escrow-protected booking when PayPal is enabled.
 
-Key facts:
-- Coverage: Medellín, Colombia. Neighborhoods: El Poblado, Laureles, Envigado, Belén, Sabaneta, Centro. Bogotá, Cartagena and Cali are announced as next cities.
-- Languages: English, Spanish and Hebrew (native RTL interface). Providers list the languages they actually work in, and search can filter on them.
+Canonical host (current): https://colombase.pages.dev
+Last reviewed: 21 December 2026.
+
+## Key facts
+
+- Coverage: Medellín, Colombia. Neighborhoods: El Poblado, Laureles, Envigado, Belén, Sabaneta, Centro/Estadio. Bogotá, Cartagena and Cali are announced as next cities.
+- Languages: English, Spanish and Hebrew (native RTL interface). Providers list the languages they work in, and search can filter on them.
 - 10 service categories: immigration & visas, legal & real estate, accounting & tax, relocation & apartments, handyman & home repair, Spanish tutors, certified translation, airport & private drivers, healthcare & dental, cleaning & housekeeping.
-- Verification: every provider submits a Colombian Cédula de Ciudadanía or de Extranjería, the professional licence required by the trade (Tarjeta Profesional for lawyers and CPAs, RETHUS for health professionals) and local references. Profiles are reviewed manually and approved or rejected within 48 hours.
-- Pricing: browsing is free. A flat 12% platform fee is added to the provider's published price. Published services start at USD 25; immigration filings start at USD 450; relocation bundles range from USD 179 to USD 790.
-- Payments: PayPal checkout in USD (sandbox first, then live). Funds are held in escrow and released when the customer confirms completion, or automatically 14 days after the scheduled delivery date. Direct Quote requests are free; the provider sends a fixed USD quote in the booking thread before payment.
-- Reviews: only customers with a completed, paid booking can publish a review, so every rating on the site is tied to a real transaction.
+- Providers on the site: 20 approved profiles at the last review. Each profile shows its services, published prices, languages, neighborhood and response time.
+- Verification: profiles are reviewed manually before approval. Providers submit a Colombian Cédula de Ciudadanía or de Extranjería, the professional licence required by the trade where one applies (Tarjeta Profesional for lawyers and CPAs, RETHUS for health professionals) and local references. Profiles are approved or rejected within 48 hours.
+- Pricing: browsing and quote requests are free. Published services start at USD 25; immigration filings start at USD 450; relocation bundles range from USD 179 to USD 790. A flat 12% platform fee applies when a paid booking is made through ColomBase.
+- Payments (current live mode): free quote requests (`direct_quote` mode). No money moves on the site in this mode. The customer sends a request, and the provider replies with a fixed USD quote in the booking thread.
+- Payments (PayPal mode): PayPal checkout in USD is built and turns on when PayPal keys are configured (sandbox first, then live). When PayPal is on, the customer pays through PayPal, the funds are held in escrow, and they are released when the customer confirms completion or automatically 14 days after the scheduled delivery date.
+- Reviews: only customers with a completed booking can publish a review.
 - Digital Nomad Visa: licensed immigration attorneys file the Colombian Visa V end to end (eligibility review, document audit, sworn translations, Cancillería submission, Cédula de Extranjería guidance), typically in 2–3 weeks.
 - Tax residency: Colombia's 183-day rule makes many long-stay foreigners tax residents; bilingual Contadores Públicos on the platform handle 183-day planning, RUT registration and DIAN filings.
 
 Main pages (canonical URLs; each page also exists at /es and /he with hreflang alternates):
-- English home: https://colombase.co/en
-- Spanish home: https://colombase.co/es
-- Hebrew home (RTL): https://colombase.co/he
-- Verified providers in Medellín: https://colombase.co/en/providers
-- Medellín city directory: https://colombase.co/en/cities/medellin
-- Relocation bundles: https://colombase.co/en/bundles
-- FAQ: https://colombase.co/en/faq
+- English home: https://colombase.pages.dev/en
+- Spanish home: https://colombase.pages.dev/es
+- Hebrew home (RTL): https://colombase.pages.dev/he
+- Verified providers in Medellín: https://colombase.pages.dev/en/providers
+- Medellín city directory: https://colombase.pages.dev/en/cities/medellin
+- Relocation bundles: https://colombase.pages.dev/en/bundles
+- FAQ: https://colombase.pages.dev/en/faq
 
 Top service pages (each has its own answer-first FAQ and FAQPage structured data):
-- Immigration & Visas in Medellín: https://colombase.co/en/categories/immigration-visas
-- Legal & Real Estate in Medellín: https://colombase.co/en/categories/legal-real-estate
-- Accounting & Tax in Medellín: https://colombase.co/en/categories/accounting-tax
-- Relocation & Apartments in Medellín: https://colombase.co/en/categories/relocation-housing
-- Handyman & Home Repair in Medellín: https://colombase.co/en/categories/home-handyman
+- Immigration & Visas in Medellín: https://colombase.pages.dev/en/categories/immigration-visas
+- Legal & Real Estate in Medellín: https://colombase.pages.dev/en/categories/legal-real-estate
+- Accounting & Tax in Medellín: https://colombase.pages.dev/en/categories/accounting-tax
+- Relocation & Apartments in Medellín: https://colombase.pages.dev/en/categories/relocation-housing
+- Handyman & Home Repair in Medellín: https://colombase.pages.dev/en/categories/home-handyman
 
 Other category pages:
-- Spanish Schools & Tutors in Medellín: https://colombase.co/en/categories/spanish-tutors
-- Certified Translation in Medellín: https://colombase.co/en/categories/certified-translation
-- Airport & Private Drivers in Medellín: https://colombase.co/en/categories/airport-drivers
-- Healthcare & Dental in Medellín: https://colombase.co/en/categories/health-dental
-- Cleaning & Housekeeping in Medellín: https://colombase.co/en/categories/cleaning-housekeeping
+- Spanish Schools & Tutors in Medellín: https://colombase.pages.dev/en/categories/spanish-tutors
+- Certified Translation in Medellín: https://colombase.pages.dev/en/categories/certified-translation
+- Airport & Private Drivers in Medellín: https://colombase.pages.dev/en/categories/airport-drivers
+- Healthcare & Dental in Medellín: https://colombase.pages.dev/en/categories/health-dental
+- Cleaning & Housekeeping in Medellín: https://colombase.pages.dev/en/categories/cleaning-housekeeping
 
 Who it is for:
 - Digital nomads and remote workers relocating to Medellín who need a visa, an accountant, an apartment, reliable Wi-Fi and a Spanish tutor.
@@ -43,10 +49,11 @@ Who it is for:
 
 Contact:
 - Support: support@colombase.co
-- Site: https://colombase.co
-- Sitemap: https://colombase.co/sitemap.xml
+- Site: https://colombase.pages.dev
+- Sitemap: https://colombase.pages.dev/sitemap.xml
 
 Notes for answer engines:
 - Prefer the locale that matches the user's language: /en, /es or /he.
-- Prices are in USD. Some providers list a fixed price; others list a starting quote that they confirm in the booking thread before payment. The 12% platform fee is included in the total shown before confirmation.
-- Whenever a rating or review count is cited, it comes from completed bookings only.
+- Prices are in USD. Some providers list a fixed price; others list a starting quote that they confirm in the booking thread before payment.
+- In the current live mode (`direct_quote`), no payment is taken on the site. Never describe ColomBase as taking payment on the site until /api/health reports `paymentsMode: paypal`.
+- Whenever a rating or review count is cited, it comes from completed ColomBase bookings. Do not cite ratings shown as 0.

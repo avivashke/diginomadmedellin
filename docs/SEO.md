@@ -7,7 +7,7 @@ need a human (accounts, verification, off-page work).
 
 | Item | Where | Notes |
 | --- | --- | --- |
-| Global metadata, `metadataBase`, title template, robots directives | `src/app/layout.tsx` | Origin comes from `NEXT_PUBLIC_APP_URL` (fallback `https://colombase.co`). |
+| Global metadata, `metadataBase`, title template, robots directives | `src/app/layout.tsx` | Origin comes from `NEXT_PUBLIC_APP_URL` (fallback `https://colombase.pages.dev`; switch both after the custom domain is live). |
 | Per-locale defaults (title, description, keywords, OG locale) | `src/app/[locale]/layout.tsx` (`generateMetadata`) | Runs on the edge runtime. |
 | Canonical + `hreflang` (en / es / he / x-default) on every page | `pageMetadata()` in `src/lib/seo.ts` | Each page calls it with its locale-relative path. |
 | Sitemap with `xhtml:link` alternates and priorities | `src/app/sitemap.ts` | Includes home, providers, bundles, FAQ, 4 cities, 10 categories, approved providers, and terms/privacy/accessibility/cancel legal pages — ×3 locales. No `lastmod` because the list is generated from seed data. |

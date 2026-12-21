@@ -8,7 +8,7 @@ export const OG_IMAGE_PATH = "/og-image.png";
 export const OG_IMAGE_ALT =
   "ColomBase — verified local experts for digital nomads and expats in Medellín, Colombia";
 
-const FALLBACK_SITE_URL = "https://colombase.co";
+const FALLBACK_SITE_URL = "https://colombase.pages.dev";
 
 /** Canonical site origin (no trailing slash). Prefers NEXT_PUBLIC_APP_URL. */
 export function siteUrl(): string {
