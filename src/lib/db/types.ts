@@ -201,3 +201,19 @@ export interface LeadInquiryRow {
   status: "new" | "contacted" | "quoted" | "converted" | "closed";
   created_at: string;
 }
+
+export interface NotificationQueueRow {
+  id: string;
+  channel: "email" | "whatsapp";
+  recipient: string;
+  reply_to: string | null;
+  subject: string;
+  body_html: string;
+  entity_type: string;
+  entity_id: string | null;
+  status: "queued" | "dry_run" | "sent" | "failed" | "skipped";
+  attempts: number;
+  last_error: string | null;
+  created_at: string;
+  processed_at: string | null;
+}
