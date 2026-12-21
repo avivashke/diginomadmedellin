@@ -232,7 +232,7 @@ export default async function AdminPage({
       </Card>
 
       {/* Dry-Run Notification Queue (read-only) */}
-      <Card className="mt-8 p-6">
+      <Card className="mt-8 p-6" data-testid="dry-run-queue">
         <h2 className="font-display text-xl font-bold text-ink-900">
           Dry-Run Notification Queue ({dryRunNotifications.length})
         </h2>
