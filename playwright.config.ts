@@ -6,9 +6,25 @@ const executablePath = process.env.E2E_CHROMIUM_PATH;
 
 export default defineConfig({
   testDir: "./e2e",
+  // `next dev` compiles each route on first use, so give navigations and
+  // assertions more room than the 30s/5s defaults.
+  expect: { timeout: 20_000 },
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
     trace: "on-first-retry",
-    launchOptions: executablePath ? { executablePath } : undefined,
+    navigationTimeout: 90_000,
+    launchOptions: {
+      ...(executablePath ? { executablePath } : {}),
+      // Keep the renderer responsive on Windows desktops under memory pressure.
+      // Without these, Chromium can freeze an occluded/backgrounded renderer,
+      // and Playwright's visibility checks (which wait on requestAnimationFrame)
+      // hang until the action times out.
+      args: [
+        "--disable-backgrounding-occluded-windows",
+        "--disable-renderer-backgrounding",
+        "--disable-background-timer-throttling",
+        "--disable-features=CalculateNativeWinOcclusion",
+      ],
+    },
   },
 });
