@@ -165,6 +165,11 @@ export async function POST(request: Request) {
       )
       .run();
 
+    await db
+      .prepare("UPDATE bookings SET paypal_capture_id = ?, updated_at = datetime('now') WHERE id = ?")
+      .bind(captureId, booking.id)
+      .run();
+
     await logAudit(booking.customer_id, "payment.paypal_webhook_captured", "booking", booking.id, {
       eventId: event.id,
       captureId,

@@ -12,6 +12,7 @@ type BookingRow = {
   amount_cents: number;
   platform_fee_cents: number;
   auto_release_at: string | null;
+  paypal_capture_id?: string | null;
 };
 
 type PaymentRow = {
@@ -51,6 +52,12 @@ class FakeDb {
         throw new Error(`Unhandled .first(): ${sql}`);
       },
       async run() {
+        if (sql.includes("UPDATE bookings") && sql.includes("SET paypal_capture_id = ?")) {
+          const [captureId, id] = stmt.params as [string, string];
+          const b = self.bookings.find((x) => x.id === id);
+          if (b) b.paypal_capture_id = captureId;
+          return { meta: { changes: b ? 1 : 0 } };
+        }
         if (sql.includes("UPDATE bookings") && sql.includes("escrow_status = 'held'")) {
           const [autoReleaseAt, id] = stmt.params as [string, string];
           const b = self.bookings.find((x) => x.id === id);
@@ -110,6 +117,9 @@ vi.mock("@/lib/db/queries", () => ({
 import {
   assertPayPalKeysPresent,
   capturePayPalOrder,
+  isPayPalConfigured,
+  isPayPalWebhookEnabled,
+  isQuoteCheckoutEnabled,
   createPayPalOrder,
   getPayPalApiBase,
   getPayPalConfig,
@@ -307,6 +317,31 @@ describe("PayPal env config and sandbox guard", () => {
     expect(getPayPalEnv()).toBe("live");
     hoisted.env = { PAYPAL_ENV: "sandbox" };
     expect(getPayPalEnv()).toBe("sandbox");
+  });
+
+  it("trims whitespace in client keys and flags", () => {
+    hoisted.env = {
+      PAYPAL_CLIENT_ID: "  sandbox-client-id  ",
+      PAYPAL_CLIENT_SECRET: "  sandbox-client-secret  ",
+      PAYPAL_QUOTE_CHECKOUT_ENABLED: "  true  ",
+      PAYPAL_WEBHOOK_ENABLED: "  true  ",
+      PAYPAL_WEBHOOK_VERIFY_STUB: "  true  ",
+    };
+    expect(isPayPalConfigured()).toBe(true);
+    expect(isQuoteCheckoutEnabled()).toBe(true);
+    expect(isPayPalWebhookEnabled()).toBe(true);
+    expect(getPaymentProvider().name).toBe("paypal");
+  });
+
+  it("treats whitespace-only client keys as not configured", () => {
+    hoisted.env = {
+      PAYPAL_CLIENT_ID: "   ",
+      PAYPAL_CLIENT_SECRET: "   ",
+    };
+    expect(isPayPalConfigured()).toBe(false);
+    expect(isQuoteCheckoutEnabled()).toBe(false);
+    expect(isPayPalWebhookEnabled()).toBe(false);
+    expect(getPaymentProvider().name).toBe("mock");
   });
 
   it("refuses live and sandbox calls before any fetch when keys are absent", async () => {
@@ -514,6 +549,7 @@ describe("PayPal webhook route", () => {
     expect(booking.status).toBe("confirmed");
     expect(booking.escrow_status).toBe("held");
     expect(booking.auto_release_at).toBeTruthy();
+    expect(booking.paypal_capture_id).toBe("CAP-1");
     expect(db.payments).toHaveLength(1);
     expect(db.payments[0].provider_name).toBe("paypal");
     expect(db.payments[0].external_id).toBe("paypal_CAP-1");

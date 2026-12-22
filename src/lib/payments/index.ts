@@ -25,7 +25,9 @@ export function calculateCommission(
 }
 
 export function isPayPalConfigured(): boolean {
-  return Boolean(getEnvVar("PAYPAL_CLIENT_ID") && getEnvVar("PAYPAL_CLIENT_SECRET"));
+  const clientId = getEnvVar("PAYPAL_CLIENT_ID")?.trim();
+  const secret = getEnvVar("PAYPAL_CLIENT_SECRET")?.trim();
+  return Boolean(clientId && secret);
 }
 
 export type PayPalEnv = "sandbox" | "live";
@@ -44,11 +46,11 @@ export function isPayPalSandbox(): boolean {
 // unless explicitly enabled. Production direct_quote mode never reaches it
 // because it has no PayPal keys.
 export function isQuoteCheckoutEnabled(): boolean {
-  return isPayPalConfigured() && getEnvVar("PAYPAL_QUOTE_CHECKOUT_ENABLED") === "true";
+  return isPayPalConfigured() && getEnvVar("PAYPAL_QUOTE_CHECKOUT_ENABLED")?.trim() === "true";
 }
 
 export function isPayPalWebhookEnabled(): boolean {
-  return isPayPalConfigured() && getEnvVar("PAYPAL_WEBHOOK_ENABLED") === "true";
+  return isPayPalConfigured() && getEnvVar("PAYPAL_WEBHOOK_ENABLED")?.trim() === "true";
 }
 
 // Current PayPal wiring. With no PAYPAL_ENV and no keys this is sandbox/off,
@@ -92,8 +94,8 @@ export function getPayPalApiBase(): string {
 async function getPayPalAccessToken(): Promise<string> {
   // Guard before any network call: no keys means no PayPal request at all.
   assertPayPalKeysPresent();
-  const clientId = getEnvVar("PAYPAL_CLIENT_ID");
-  const secret = getEnvVar("PAYPAL_CLIENT_SECRET");
+  const clientId = getEnvVar("PAYPAL_CLIENT_ID")?.trim();
+  const secret = getEnvVar("PAYPAL_CLIENT_SECRET")?.trim();
   if (!clientId || !secret) {
     throw new Error("PayPal credentials are not configured.");
   }
@@ -264,7 +266,7 @@ export async function verifyPayPalWebhookSignature(input: {
     "paypal-transmission-time",
   ];
 
-  if (getEnvVar("PAYPAL_WEBHOOK_VERIFY_STUB") === "true") {
+  if (getEnvVar("PAYPAL_WEBHOOK_VERIFY_STUB")?.trim() === "true") {
     if (!isPayPalSandbox()) {
       throw new Error("PAYPAL_WEBHOOK_VERIFY_STUB is only allowed in sandbox.");
     }
