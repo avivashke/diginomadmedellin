@@ -160,3 +160,14 @@ Do not set `ALLOW_DEMO_AUTH_LINKS=true` in production. Never commit values.
   `12811be` -> `dab139e` -> `84a7b8d` (+ this doc's commit). Push approval is
   needed before any live check of PayPal mode.
 - Gaps 1-4 are code changes. They need a separate build and approval.
+
+## Status update (22 Dec, later)
+
+Sandbox flags set on Cloudflare Pages (production) without client ID/secret:
+`PAYPAL_ENV=sandbox`, `PAYPAL_QUOTE_CHECKOUT_ENABLED=true`,
+`PAYPAL_WEBHOOK_ENABLED=true`, `PAYPAL_WEBHOOK_VERIFY_STUB=true`.
+`PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` remain unset.
+Site redeployed via CI to bind the new secrets.
+Remaining step: Aviv creates a PayPal sandbox app and supplies its
+client ID and secret through a secure route (never in chat); then set
+those two secrets and run the end-to-end sandbox test.
