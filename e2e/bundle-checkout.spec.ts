@@ -13,7 +13,8 @@ import {
 // Uses a throwaway local signup account. No live PayPal, Stripe, email, or remote data is contacted.
 // Two modes (see e2e/payments-mode.ts):
 // - default: direct_quote. No pay button, and pay_escrow is refused with 400.
-// - E2E_PAYPAL_CONFIGURED=true: escrow mode with the built-in mock tracker.
+// - E2E_PAYPAL_CONFIGURED=true: escrow mode with real PayPal quote checkout.
+//   Bundle bookings redirect to PayPal at creation time.
 
 const BUNDLE_BUTTON = /Book Bundle — \$/;
 const FORM_SUBMIT = "Confirm & Hold Escrow";

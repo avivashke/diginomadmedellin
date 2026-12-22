@@ -13,7 +13,9 @@ import {
 // Uses seeded local D1 accounts. No live PayPal, Stripe, email, or remote data is contacted.
 // Two modes (see e2e/payments-mode.ts):
 // - default: direct_quote. The pay button is hidden and pay_escrow is refused.
-// - E2E_PAYPAL_CONFIGURED=true: escrow mode with the built-in mock tracker.
+// - E2E_PAYPAL_CONFIGURED=true: escrow mode with real PayPal quote checkout.
+//   Fixed-price bookings redirect to PayPal at creation; quote bookings use the
+//   "Pay & Hold in Escrow" button to start PayPal checkout.
 //
 // In `next dev`, client components hydrate after the HTML arrives. The helper
 // below retries a click until the expected UI change happens, so a click that

@@ -18,7 +18,7 @@ Set these on the local dev server first. Set them on Pages only after sandbox pa
 | `PAYPAL_CLIENT_ID` | PayPal sandbox app client ID | unset |
 | `PAYPAL_CLIENT_SECRET` | PayPal sandbox app secret | unset |
 | `PAYPAL_ENV` | `sandbox` (default when unset) | unset |
-| `E2E_PAYPAL_CONFIGURED` | `true` to run the 5 skipped escrow e2e tests | unset |
+| `E2E_PAYPAL_CONFIGURED` | `true` to run the escrow e2e specs against a local dev server with working PayPal sandbox keys | unset |
 | `PAYPAL_QUOTE_CHECKOUT_ENABLED` | `true` to let quote acceptance (`pay_escrow`) create a real PayPal order | unset |
 | `PAYPAL_WEBHOOK_ENABLED` | `true` to turn on `POST /api/webhooks/paypal` | unset |
 | `PAYPAL_WEBHOOK_ID` | PayPal webhook ID used for real signature verification | unset |
@@ -28,6 +28,9 @@ Notes:
 
 - `isPayPalConfigured()` needs both `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET`.
   Without them the site stays in `direct_quote` mode.
+- `/api/health` reports `paymentsMode` (`direct_quote` or `paypal`) and
+  `paypalConfigured` (true only when both keys are present). Use `paypalConfigured`
+  to confirm keys are loaded without exposing values.
 - `PAYPAL_ENV=live` is a separate, later step. Use it only after sandbox passes,
   legal review is done, and migrations `0003`/`0004` are applied remotely.
 - Never commit secret values. Never set `ALLOW_DEMO_AUTH_LINKS=true` in production.

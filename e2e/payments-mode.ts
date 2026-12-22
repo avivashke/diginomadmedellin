@@ -4,10 +4,12 @@ import type { Page } from "@playwright/test";
 // - direct_quote (default): no PayPal keys on the server. No money moves on the
 //   site. The booking page hides "Pay & Hold in Escrow" and the API refuses
 //   pay_escrow with 400.
-// - escrow: PayPal keys are set on the server. The booking page shows the pay
-//   button. Creating a fixed-price booking (provider service or bundle) calls
-//   PayPal Orders v2 first, so the escrow tests need WORKING PayPal sandbox keys
-//   on the local dev server. Dummy keys make booking creation fail with 500.
+// - escrow: PayPal keys are set on the server. Fixed-price bookings (provider
+//   service or bundle) create a PayPal order at creation time and redirect the
+//   browser to PayPal. Quote bookings stay unpaid until the provider sends a
+//   quote; the customer then uses "Pay & Hold in Escrow" to create a PayPal
+//   order and redirect. The escrow tests need WORKING PayPal sandbox keys on
+//   the local dev server. Dummy keys make booking creation fail with 500.
 //
 // Set E2E_PAYPAL_CONFIGURED=true only when the local dev server has working
 // PayPal sandbox keys. Without it, the specs run the direct_quote checks.

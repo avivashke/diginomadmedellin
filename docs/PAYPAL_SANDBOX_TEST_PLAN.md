@@ -8,7 +8,7 @@ Builds on `docs/ENV_SANDBOX_CHECKLIST.md` and `docs/NEXT_REVENUE_BLOCKERS.md`.
 
 | Check | Result |
 | --- | --- |
-| `GET /api/health` | `ok: true`, `database: cloudflare-d1`, `paymentsMode: direct_quote` |
+| `GET /api/health` | `ok: true`, `database: cloudflare-d1`, `paymentsMode: direct_quote`, `paypalConfigured: false` |
 | `GET /api/bookings` (no login) | 401 |
 | `GET /api/payments/paypal` (no params) | 307 to `/en/dashboard?payment=invalid` |
 | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_ENV` locally | unset |
@@ -63,30 +63,28 @@ The live site has no PayPal keys, so it stays in `direct_quote` mode.
 6. Refund: admin `PATCH refund`, or customer `PATCH cancel` while held, calls
    `paymentProvider.refundEscrow(...)` and sets `payments.status='refunded'`.
 
-### Gaps found by reading the code (not fixed in this step)
+### Gaps found by reading the code (updated 22 Dec)
 
-1. **Quote flow does not use PayPal.** A quote request (`bookingType: "quote"`)
-   never creates a PayPal order. After the provider sends a quote, the customer
-   "Pay & Hold in Escrow" button calls `pay_escrow`, which uses
-   `DirectPaymentTracker` (`provider_name = 'mock'`). That marks the booking
-   `held` and inserts a `payments` row with no real money. This happens even
-   when PayPal keys are set. Fixed-price bookings and bundles use real PayPal.
-2. **PayPal capture is labelled `stripe_connect`.** `src/app/api/payments/paypal/route.ts`
-   inserts the payments row with `provider_name = 'stripe_connect'`. The
-   `payments` schema check allows only `mock`, `stripe_connect`, `wompi`.
-   No `paypal` value exists. Data label only; money flow is not affected.
-3. **Release and refund are mock only.** `getPaymentProvider()` always returns
-   `DirectPaymentTracker`. `confirm_completion` writes a `payout_...` id and
-   admin `refund`/`cancel` writes a `refund_...` id. No PayPal refund API call
-   and no provider payout transfer happens. Captured sandbox/live money stays
-   in the platform PayPal account until these are built.
-4. **Capture happens only on browser return.** There is no PayPal webhook. If
-   the buyer approves and closes the tab before the return URL loads, the order
-   is approved but not captured; the booking stays `unpaid`.
-5. **The 5 skipped escrow e2e tests assume the mock tracker.** With working
-   keys, the provider page shows "Book via PayPal" and fixed-price submit
-   redirects to PayPal. The spec clicks "Send Free Request" and then "Pay & Hold
-   in Escrow". Those tests do not exercise a real sandbox redirect as written.
+1. **Quote flow now uses PayPal.** `pay_escrow` creates a real PayPal order
+   when keys and `PAYPAL_QUOTE_CHECKOUT_ENABLED` are set; the booking stays
+   `unpaid` until the return callback or webhook captures the order. With keys
+   but the flag off, `pay_escrow` returns 400 and records no payment.
+2. **PayPal capture is labelled `paypal`.** `src/app/api/payments/paypal/route.ts`
+   inserts the payments row with `provider_name = 'paypal'`. Migration
+   `0005_paypal_provider.sql` allows that value. The webhook saves
+   `paypal_capture_id` on the booking after capture.
+3. **Refund calls PayPal; payout release does not.** With keys set,
+   `refundEscrow` calls PayPal's refund API on the saved capture id. Provider
+   payout release (`confirm_completion`) and auto-release are not implemented:
+   they return an explicit 501 and keep the escrow held.
+4. **Capture happens on browser return, or via the gated webhook.** The minimal
+   webhook at `POST /api/webhooks/paypal` is off by default and behind
+   `PAYPAL_WEBHOOK_ENABLED`. It saves `paypal_capture_id` after a captured
+   payment.
+5. **Escrow e2e specs are being updated.** They still describe the old mock
+   tracker for escrow mode; the direct_quote specs are current. Escrow-mode
+   assertions that need a completed capture are covered by the sandbox plan
+   (steps P1-P12) and the unit tests in `tests/paypal-escrow-fake.test.ts`.
 
 ## 3. Env names Aviv must set (names only)
 
@@ -118,7 +116,8 @@ Do not set `ALLOW_DEMO_AUTH_LINKS=true` in production. Never commit values.
 ### Buffy will run (after A1-A3)
 
 - B1. Start local dev with `PAYPAL_ENV=sandbox` and both keys set. Check
-  `GET http://localhost:3000/api/health` shows `paymentsMode: "paypal"`.
+  `GET http://localhost:3000/api/health` shows `paymentsMode: "paypal"` and
+  `paypalConfigured: true`.
 - B2. Run direct_quote regression without keys (unchanged):
   `npx vitest run` and the direct_quote e2e specs.
 - B3. Run the 5 escrow e2e tests with `E2E_PAYPAL_CONFIGURED=true` and record
@@ -148,8 +147,9 @@ Do not set `ALLOW_DEMO_AUTH_LINKS=true` in production. Never commit values.
 - P10 and P11 pass as internal records, but no real PayPal refund or provider
   payout happens. Confirm in the PayPal sandbox dashboard that money stays in
   the platform account.
-- Quote-flow payment (P13) will record `provider_name='mock'` with no PayPal
-  order. Treat as a known gap, not a pass.
+- Quote-flow payment now creates a real PayPal order when keys and
+  `PAYPAL_QUOTE_CHECKOUT_ENABLED` are set. With keys but the flag off, it is
+  refused with 400 (no mock payment).
 - The automatic browser redirect to PayPal means the 5 escrow e2e tests need a
   new spec or a stub before they can pass with real keys.
 
