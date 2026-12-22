@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { CheckCircle2, ShieldCheck } from "lucide-react";
 import { getDictionary, type Locale } from "@/i18n";
 import { listBundles } from "@/lib/db/queries";
@@ -41,15 +42,17 @@ export default async function BundlesPage({
   const copy = seoCopy(safeLocale);
   const faqs = bundleFaqs(safeLocale);
   const faqTitle = safeLocale === "es" ? "Preguntas frecuentes" : safeLocale === "he" ? "שאלות נפוצות" : "Frequently asked questions";
+  // One crumb list drives both the JSON-LD and the visible breadcrumb.
+  const crumbs = [
+    { name: copy.labels.home, path: "" },
+    { name: copy.labels.bundles, path: "/bundles" },
+  ];
 
   return (
     <div className="container-page py-12">
       <JsonLd
         data={[
-          breadcrumbJsonLd(safeLocale, [
-            { name: copy.labels.home, path: "" },
-            { name: copy.labels.bundles, path: "/bundles" },
-          ]),
+          breadcrumbJsonLd(safeLocale, crumbs),
           serviceCatalogJsonLd({
             locale: safeLocale,
             name: copy.bundlesTitle,
@@ -73,6 +76,13 @@ export default async function BundlesPage({
           faqJsonLd(faqs, safeLocale),
         ]}
       />
+      <nav aria-label="Breadcrumb" className="mb-3 text-xs text-ink-500">
+        <Link href={`/${safeLocale}`} className="hover:underline">
+          {crumbs[0].name}
+        </Link>{" "}
+        / {crumbs[1].name}
+      </nav>
+
       <div className="max-w-2xl">
         <Badge variant="terracotta">Fixed-Price Relocation Concierge</Badge>
         <h1 className="mt-3 font-display text-3xl font-bold text-ink-900 sm:text-4xl">

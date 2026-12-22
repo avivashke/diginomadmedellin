@@ -338,14 +338,23 @@ describe("JSON-LD builders", () => {
 
     const site = websiteJsonLd("he") as {
       "@type": string;
+      "@id": string;
       inLanguage: string;
       url: string;
       potentialAction: { target: { urlTemplate: string } };
     };
     expect(site["@type"]).toBe("WebSite");
+    expect(site["@id"]).toBe(`${BASE}/#website-he`);
     expect(site.inLanguage).toBe("he");
     expect(site.url).toBe(`${BASE}/he`);
     expect(site.potentialAction.target.urlTemplate).toContain("/he/providers?q=");
+
+    // Each locale gets its own WebSite @id so url and inLanguage never conflict.
+    const ids = LOCALES.map((locale) => (websiteJsonLd(locale) as { "@id": string })["@id"]);
+    expect(new Set(ids).size).toBe(LOCALES.length);
+    for (const id of ids) {
+      expect(id).toMatch(new RegExp(`^${BASE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/#website-(en|es|he)$`));
+    }
   });
 
   it("builds an OfferCatalog in USD for every seed bundle", () => {

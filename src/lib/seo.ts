@@ -311,7 +311,9 @@ export function websiteJsonLd(locale: Locale): Json {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    "@id": `${base}/#website`,
+    // One WebSite entity per locale: the url and inLanguage differ per page,
+    // so sharing one @id would give search engines conflicting facts.
+    "@id": `${base}/#website-${locale}`,
     name: SITE_NAME,
     url: localePath(locale),
     inLanguage: locale,

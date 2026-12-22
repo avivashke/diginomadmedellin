@@ -51,16 +51,18 @@ export default async function CityLandingPage({
   if (!city) notFound();
 
   const languages = Array.from(new Set(providers.flatMap((p) => p.languages)));
+  // One crumb list drives both the JSON-LD and the visible breadcrumb.
+  const crumbs = [
+    { name: copy.labels.home, path: "" },
+    { name: copy.labels.providers, path: "/providers" },
+    { name: city.name, path: `/cities/${city.slug}` },
+  ];
 
   return (
     <div className="container-page py-10">
       <JsonLd
         data={[
-          breadcrumbJsonLd(safeLocale, [
-            { name: copy.labels.home, path: "" },
-            { name: copy.labels.providers, path: "/providers" },
-            { name: city.name, path: `/cities/${city.slug}` },
-          ]),
+          breadcrumbJsonLd(safeLocale, crumbs),
           itemListJsonLd(
             copy.cityTitle(city.name),
             providers.map((p) => ({
@@ -73,7 +75,11 @@ export default async function CityLandingPage({
 
       <nav aria-label="Breadcrumb" className="mb-3 text-xs text-ink-500">
         <Link href={`/${safeLocale}`} className="hover:underline">
-          {copy.labels.home}
+          {crumbs[0].name}
+        </Link>{" "}
+        /{" "}
+        <Link href={`/${safeLocale}/providers`} className="hover:underline">
+          {crumbs[1].name}
         </Link>{" "}
         / {city.name}
       </nav>
