@@ -31,6 +31,25 @@ export function extractBookingIdFromCaptureResource(resource: Record<string, unk
   return null;
 }
 
+export function extractCaptureAmount(resource: Record<string, unknown>): {
+  currencyCode: string | null;
+  value: string | null;
+} {
+  const direct = resource.amount as Record<string, unknown> | undefined;
+  if (direct && typeof direct.currency_code === "string" && typeof direct.value === "string") {
+    return { currencyCode: direct.currency_code, value: direct.value };
+  }
+  const purchaseUnits = resource.purchase_units;
+  if (Array.isArray(purchaseUnits)) {
+    const first = purchaseUnits[0] as Record<string, unknown> | undefined;
+    const nested = first?.amount as Record<string, unknown> | undefined;
+    if (nested && typeof nested.currency_code === "string" && typeof nested.value === "string") {
+      return { currencyCode: nested.currency_code, value: nested.value };
+    }
+  }
+  return { currencyCode: null, value: null };
+}
+
 // PayPal webhook: verify signature, then hold escrow for approved orders that
 // were never captured by the browser return callback.
 export async function POST(request: Request) {
@@ -102,6 +121,20 @@ export async function POST(request: Request) {
     }
     if (booking.escrow_status !== "unpaid" || booking.status === "cancelled" || booking.status === "completed") {
       return NextResponse.json({ ok: true, duplicate: true });
+    }
+
+    // The captured payment must be completed and match the booking amount in USD.
+    if (typeof resource.status === "string" && resource.status !== "COMPLETED") {
+      return NextResponse.json({ ok: true, ignored: true });
+    }
+    const capturedAmount = extractCaptureAmount(resource);
+    const capturedCents = Math.round(Number(capturedAmount.value) * 100);
+    if (
+      capturedAmount.currencyCode !== "USD" ||
+      !Number.isFinite(capturedCents) ||
+      capturedCents !== booking.amount_cents
+    ) {
+      return NextResponse.json({ ok: true, ignored: true, reason: "amount_mismatch" });
     }
 
     const autoReleaseAt = new Date(Date.now() + (await getAutoReleaseDays()) * 86400_000).toISOString();

@@ -117,6 +117,7 @@ import {
 } from "@/lib/payments";
 import {
   extractBookingIdFromCaptureResource,
+  extractCaptureAmount,
   POST as paypalWebhook,
 } from "@/app/api/webhooks/paypal/route";
 
@@ -473,6 +474,86 @@ describe("PayPal webhook route", () => {
     expect(res.status).toBe(401);
     expect(hoisted.db.bookings[0].escrow_status).toBe("unpaid");
     expect(hoisted.db.payments).toHaveLength(0);
+  });
+
+  it("refuses a webhook whose captured amount or currency does not match the booking", async () => {
+    const db = hoisted.db;
+
+    const wrongAmount = await paypalWebhook(
+      webhookRequest(
+        JSON.stringify(
+          stubEvent({
+            resource: {
+              id: "CAP-2",
+              status: "COMPLETED",
+              custom_id: "bk_webhook_1",
+              amount: { currency_code: "USD", value: "99.00" },
+            },
+          })
+        ),
+        headers
+      )
+    );
+    expect(wrongAmount.status).toBe(200);
+    expect(await wrongAmount.json()).toEqual({ ok: true, ignored: true, reason: "amount_mismatch" });
+    expect(db.bookings[0].escrow_status).toBe("unpaid");
+    expect(db.payments).toHaveLength(0);
+    expect(hoisted.audits).toHaveLength(0);
+
+    const wrongCurrency = await paypalWebhook(
+      webhookRequest(
+        JSON.stringify(
+          stubEvent({
+            resource: {
+              id: "CAP-3",
+              status: "COMPLETED",
+              custom_id: "bk_webhook_1",
+              amount: { currency_code: "EUR", value: "100.00" },
+            },
+          })
+        ),
+        headers
+      )
+    );
+    expect(wrongCurrency.status).toBe(200);
+    expect(db.bookings[0].escrow_status).toBe("unpaid");
+    expect(db.payments).toHaveLength(0);
+
+    const notCompleted = await paypalWebhook(
+      webhookRequest(
+        JSON.stringify(
+          stubEvent({
+            resource: {
+              id: "CAP-4",
+              status: "PENDING",
+              custom_id: "bk_webhook_1",
+              amount: { currency_code: "USD", value: "100.00" },
+            },
+          })
+        ),
+        headers
+      )
+    );
+    expect(notCompleted.status).toBe(200);
+    expect(db.bookings[0].escrow_status).toBe("unpaid");
+    expect(db.payments).toHaveLength(0);
+
+    // The matching amount still captures after the refused webhooks.
+    const ok = await paypalWebhook(webhookRequest(JSON.stringify(stubEvent()), headers));
+    expect(ok.status).toBe(200);
+    expect(db.bookings[0].escrow_status).toBe("held");
+    expect(db.payments).toHaveLength(1);
+  });
+
+  it("reads the capture amount from resource.amount or purchase_units", () => {
+    expect(extractCaptureAmount({ amount: { currency_code: "USD", value: "10.00" } })).toEqual({
+      currencyCode: "USD",
+      value: "10.00",
+    });
+    expect(
+      extractCaptureAmount({ purchase_units: [{ amount: { currency_code: "USD", value: "5.00" } }] })
+    ).toEqual({ currencyCode: "USD", value: "5.00" });
+    expect(extractCaptureAmount({})).toEqual({ currencyCode: null, value: null });
   });
 
   it("reads the booking id from custom_id or purchase_units reference_id", () => {
