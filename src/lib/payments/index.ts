@@ -28,9 +28,16 @@ export function isPayPalConfigured(): boolean {
   return Boolean(getEnvVar("PAYPAL_CLIENT_ID") && getEnvVar("PAYPAL_CLIENT_SECRET"));
 }
 
+export type PayPalEnv = "sandbox" | "live";
+
+// PAYPAL_ENV defaults to sandbox. Any value other than live/production is sandbox.
+export function getPayPalEnv(): PayPalEnv {
+  const env = (getEnvVar("PAYPAL_ENV") ?? "sandbox").trim().toLowerCase();
+  return env === "live" || env === "production" ? "live" : "sandbox";
+}
+
 export function isPayPalSandbox(): boolean {
-  const env = (getEnvVar("PAYPAL_ENV") ?? "sandbox").toLowerCase();
-  return env !== "live" && env !== "production";
+  return getPayPalEnv() === "sandbox";
 }
 
 // Quote acceptance checkout (pay_escrow creates a real PayPal order) stays off
@@ -44,16 +51,47 @@ export function isPayPalWebhookEnabled(): boolean {
   return isPayPalConfigured() && getEnvVar("PAYPAL_WEBHOOK_ENABLED") === "true";
 }
 
+// Current PayPal wiring. With no PAYPAL_ENV and no keys this is sandbox/off,
+// and direct_quote stays the live default.
+export function getPayPalConfig(): {
+  env: PayPalEnv;
+  sandbox: boolean;
+  configured: boolean;
+  quoteCheckoutEnabled: boolean;
+  webhookEnabled: boolean;
+} {
+  return {
+    env: getPayPalEnv(),
+    sandbox: isPayPalSandbox(),
+    configured: isPayPalConfigured(),
+    quoteCheckoutEnabled: isQuoteCheckoutEnabled(),
+    webhookEnabled: isPayPalWebhookEnabled(),
+  };
+}
+
+// Sandbox-mode guard: refuse every PayPal HTTP call before it starts when the
+// client keys are absent. A live call is never allowed without keys.
+export function assertPayPalKeysPresent(): void {
+  if (isPayPalConfigured()) return;
+  throw new Error(
+    getPayPalEnv() === "live"
+      ? "Live PayPal calls are refused: PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET are not set."
+      : "PayPal sandbox calls are refused: PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET are not set."
+  );
+}
+
 export function isMockPaymentsMode(): boolean {
   // Mock payments are disabled in production: either real PayPal checkout or Direct Quote / WhatsApp mode.
   return false;
 }
 
-function getPayPalApiBase(): string {
+export function getPayPalApiBase(): string {
   return isPayPalSandbox() ? "https://api-m.sandbox.paypal.com" : "https://api-m.paypal.com";
 }
 
 async function getPayPalAccessToken(): Promise<string> {
+  // Guard before any network call: no keys means no PayPal request at all.
+  assertPayPalKeysPresent();
   const clientId = getEnvVar("PAYPAL_CLIENT_ID");
   const secret = getEnvVar("PAYPAL_CLIENT_SECRET");
   if (!clientId || !secret) {

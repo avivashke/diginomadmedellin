@@ -108,8 +108,12 @@ vi.mock("@/lib/db/queries", () => ({
 }));
 
 import {
+  assertPayPalKeysPresent,
   capturePayPalOrder,
   createPayPalOrder,
+  getPayPalApiBase,
+  getPayPalConfig,
+  getPayPalEnv,
   getPaymentProvider,
   refundPayPalCapture,
   verifyPayPalWebhookSignature,
@@ -270,6 +274,65 @@ describe("PayPal Orders v2 with mocked HTTP", () => {
     const [refundUrl, refundInit] = fetchMock.mock.calls[1] as [string, RequestInit];
     expect(refundUrl).toBe("https://api-m.sandbox.paypal.com/v2/payments/captures/CAP-9/refund");
     expect(refundInit.method).toBe("POST");
+  });
+});
+
+describe("PayPal env config and sandbox guard", () => {
+  beforeEach(() => {
+    hoisted.env = {};
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("defaults to sandbox/off with no env and no keys (direct_quote)", () => {
+    expect(getPayPalEnv()).toBe("sandbox");
+    expect(getPayPalConfig()).toEqual({
+      env: "sandbox",
+      sandbox: true,
+      configured: false,
+      quoteCheckoutEnabled: false,
+      webhookEnabled: false,
+    });
+    expect(getPayPalApiBase()).toBe("https://api-m.sandbox.paypal.com");
+    expect(getPaymentProvider().name).toBe("mock");
+  });
+
+  it("reads PAYPAL_ENV: live/production select the live host", () => {
+    hoisted.env = { PAYPAL_ENV: "live" };
+    expect(getPayPalEnv()).toBe("live");
+    expect(getPayPalApiBase()).toBe("https://api-m.paypal.com");
+    hoisted.env = { PAYPAL_ENV: "production" };
+    expect(getPayPalEnv()).toBe("live");
+    hoisted.env = { PAYPAL_ENV: "sandbox" };
+    expect(getPayPalEnv()).toBe("sandbox");
+  });
+
+  it("refuses live and sandbox calls before any fetch when keys are absent", async () => {
+    const fetchMock = vi.fn(() => {
+      throw new Error("no network call is allowed without keys");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    hoisted.env = { PAYPAL_ENV: "live" };
+    expect(() => assertPayPalKeysPresent()).toThrow(/Live PayPal calls are refused/i);
+    await expect(
+      createPayPalOrder({
+        bookingId: "bk_1",
+        title: "Airport pickup",
+        amountCents: 1000,
+        returnUrl: "http://localhost/return",
+        cancelUrl: "http://localhost/cancel",
+      })
+    ).rejects.toThrow(/Live PayPal calls are refused/i);
+    await expect(capturePayPalOrder("ORDER-1")).rejects.toThrow(/Live PayPal calls are refused/i);
+    await expect(refundPayPalCapture("CAP-1")).rejects.toThrow(/Live PayPal calls are refused/i);
+
+    hoisted.env = {};
+    expect(() => assertPayPalKeysPresent()).toThrow(/sandbox calls are refused/i);
+    await expect(capturePayPalOrder("ORDER-1")).rejects.toThrow(/sandbox calls are refused/i);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
