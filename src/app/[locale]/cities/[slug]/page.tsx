@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getDictionary, type Locale } from "@/i18n";
-import { listCities, listNeighborhoods, searchProviders } from "@/lib/db/queries";
+import { listCategories, listCities, listNeighborhoods, searchProviders } from "@/lib/db/queries";
 import { ProviderCard } from "@/components/marketplace/ProviderCard";
 import { Badge, Card } from "@/components/ui/primitives";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbJsonLd, itemListJsonLd, pageMetadata, seoCopy } from "@/lib/seo";
+import { allCategoryLinks, bundlesPath, faqPath } from "@/lib/internal-links";
 
 export const runtime = "edge";
 
@@ -39,8 +40,9 @@ export default async function CityLandingPage({
   const dict = getDictionary(safeLocale);
   const copy = seoCopy(safeLocale);
 
-  const [cities, neighborhoods, providers] = await Promise.all([
+  const [cities, categories, neighborhoods, providers] = await Promise.all([
     listCities(),
+    listCategories(),
     listNeighborhoods(slug),
     searchProviders({ city: slug }),
   ]);
@@ -100,6 +102,54 @@ export default async function CityLandingPage({
           </div>
         </div>
       </div>
+
+      <section className="mt-8 max-w-3xl">
+        <h2 className="font-display text-xl font-bold text-ink-900">
+          {safeLocale === "es"
+            ? `¿Qué servicios verificados puedes reservar en ${city.name}?`
+            : safeLocale === "he"
+              ? `אילו שירותים מאומתים אפשר להזמין ב${city.name}?`
+              : `What verified services can you book in ${city.name}?`}
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink-700">
+          {safeLocale === "es"
+            ? `En ColomBase puedes comparar ${providers.length} prestadores verificados en ${neighborhoods.length} barrios de ${city.name}, ver precios fijos en USD y enviar una solicitud de reserva.`
+            : safeLocale === "he"
+              ? `ב-ColomBase אפשר להשוות ${providers.length} בעלי מקצוע מאומתים ב-${neighborhoods.length} שכונות ב${city.name}, לראות מחירים קבועים בדולר ולשלוח בקשת הזמנה.`
+              : `On ColomBase you can compare ${providers.length} verified providers across ${neighborhoods.length} neighborhoods in ${city.name}, see fixed USD prices and send a booking request.`}
+        </p>
+      </section>
+
+      {categories.length > 0 && (
+        <section className="mt-8" aria-labelledby="city-services-heading">
+          <h2 id="city-services-heading" className="font-display text-xl font-bold text-ink-900">
+            {safeLocale === "es"
+              ? `Servicios populares en ${city.name}`
+              : safeLocale === "he"
+                ? `שירותים פופולריים ב${city.name}`
+                : `Popular services in ${city.name}`}
+          </h2>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {allCategoryLinks(safeLocale, categories).map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="rounded-full border border-sand-300 bg-white px-4 py-1.5 text-xs font-semibold text-ink-700 hover:border-terracotta-500 hover:text-terracotta-600"
+              >
+                {link.name}
+              </Link>
+            ))}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold">
+            <Link href={bundlesPath(safeLocale)} className="text-terracotta-600 hover:underline">
+              {dict.nav.bundles}
+            </Link>
+            <Link href={faqPath(safeLocale)} className="text-emerald-800 hover:underline">
+              {copy.labels.faq}
+            </Link>
+          </div>
+        </section>
+      )}
 
       {neighborhoods.length > 0 && (
         <div className="mt-6 flex flex-wrap gap-2">

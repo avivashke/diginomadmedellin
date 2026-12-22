@@ -8,6 +8,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { Card } from "@/components/ui/primitives";
 import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd, pageMetadata, seoCopy } from "@/lib/seo";
 import { categoryFaqs, categoryHeading, categoryIntro } from "@/content/service-faq";
+import { bundlesPath, cityPath, faqPath } from "@/lib/internal-links";
 
 export const runtime = "edge";
 
@@ -109,7 +110,13 @@ export default async function CategoryPage({
 
       {otherCategories.length > 0 && (
         <div className="mt-12">
-          <h2 className="font-display text-lg font-bold text-ink-900">Related services in Medellín</h2>
+          <h2 className="font-display text-lg font-bold text-ink-900">
+            {safeLocale === "es"
+              ? "Servicios relacionados en Medellín"
+              : safeLocale === "he"
+                ? "שירותים קשורים במדיין"
+                : "Related services in Medellín"}
+          </h2>
           <div className="mt-4 flex flex-wrap gap-2">
             {otherCategories.map((other) => (
               <Link
@@ -120,6 +127,17 @@ export default async function CategoryPage({
                 {categoryName(safeLocale, other)}
               </Link>
             ))}
+          </div>
+          <div className="mt-4 flex flex-wrap gap-4 text-sm font-semibold">
+            <Link href={cityPath(safeLocale, "medellin")} className="text-emerald-800 hover:underline">
+              {copy.labels.city}
+            </Link>
+            <Link href={bundlesPath(safeLocale)} className="text-terracotta-600 hover:underline">
+              {dict.nav.bundles}
+            </Link>
+            <Link href={faqPath(safeLocale)} className="text-emerald-800 hover:underline">
+              {copy.labels.faq}
+            </Link>
           </div>
         </div>
       )}

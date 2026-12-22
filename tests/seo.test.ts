@@ -22,6 +22,18 @@ import {
   siteUrl,
   websiteJsonLd,
 } from "@/lib/seo";
+import {
+  allCategoryLinks,
+  bundlesPath,
+  categoryPath,
+  cityPath,
+  faqPath,
+  localizedCategoryName,
+  providerPath,
+  providersPath,
+  relatedCategoryLinks,
+  relatedProviderLinks,
+} from "@/lib/internal-links";
 
 const BASE = siteUrl();
 const PRIVATE_PATH = /\/(dashboard|provider|admin|settings|bookings|auth|api)(\/|$)/;
@@ -167,6 +179,56 @@ describe("llms.txt indexing readiness", () => {
     for (const line of txt.split(/\r?\n/)) {
       if (line.includes("http")) {
         expect(line).not.toMatch(PRIVATE_PATH);
+      }
+    }
+  });
+});
+
+describe("Internal linking stays inside the sitemap", () => {
+  const sitemapUrls = new Set(sitemap().map((entry) => entry.url));
+  const approvedProviders = SEED_PROVIDERS.filter((p) => p.status === "approved").map((p) => ({
+    slug: p.slug,
+    display_name: p.displayName,
+  }));
+
+  it("points every category link at a localized, indexable sitemap URL", () => {
+    for (const locale of LOCALES) {
+      const links = allCategoryLinks(locale, SEED_CATEGORIES);
+      expect(links.length).toBe(SEED_CATEGORIES.length);
+      expect(new Set(links.map((l) => l.href)).size).toBe(links.length);
+      for (const link of links) {
+        expect(link.href).toBe(categoryPath(locale, link.href.split("/").pop() as string));
+        expect(sitemapUrls.has(`${BASE}${link.href}`)).toBe(true);
+        expect(link.name.length).toBeGreaterThan(2);
+        expect(link.href).not.toMatch(PRIVATE_PATH);
+      }
+      const related = relatedCategoryLinks(locale, SEED_CATEGORIES, SEED_CATEGORIES[0].slug, 4);
+      expect(related.length).toBe(4);
+      expect(related.some((l) => l.href === categoryPath(locale, SEED_CATEGORIES[0].slug))).toBe(false);
+    }
+    expect(localizedCategoryName("en", SEED_CATEGORIES[0])).toBe(SEED_CATEGORIES[0].name_en);
+    expect(localizedCategoryName("es", SEED_CATEGORIES[0])).toBe(SEED_CATEGORIES[0].name_es);
+    expect(localizedCategoryName("he", SEED_CATEGORIES[0])).toBe(SEED_CATEGORIES[0].name_he);
+  });
+
+  it("points related provider links at approved provider pages in the sitemap", () => {
+    for (const locale of LOCALES) {
+      const current = approvedProviders[0];
+      const links = relatedProviderLinks(locale, approvedProviders, current.slug, 4);
+      expect(links.length).toBe(Math.min(4, approvedProviders.length - 1));
+      expect(links.some((l) => l.href === providerPath(locale, current.slug))).toBe(false);
+      for (const link of links) {
+        expect(sitemapUrls.has(`${BASE}${link.href}`)).toBe(true);
+        expect(link.href).not.toMatch(PRIVATE_PATH);
+      }
+    }
+  });
+
+  it("points hub links at sitemap URLs", () => {
+    const city = SEED_CITIES.find((c) => c.slug === "medellin")!;
+    for (const locale of LOCALES) {
+      for (const href of [providersPath(locale), bundlesPath(locale), faqPath(locale), cityPath(locale, city.slug)]) {
+        expect(sitemapUrls.has(`${BASE}${href}`)).toBe(true);
       }
     }
   });

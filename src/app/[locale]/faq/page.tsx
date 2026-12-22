@@ -6,6 +6,8 @@ import { faqItems } from "@/content/faq";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Card } from "@/components/ui/primitives";
 import { breadcrumbJsonLd, faqJsonLd, pageMetadata, seoCopy } from "@/lib/seo";
+import { listCategories } from "@/lib/db/queries";
+import { allCategoryLinks, bundlesPath, cityPath } from "@/lib/internal-links";
 
 export const runtime = "edge";
 
@@ -35,6 +37,7 @@ export default async function FaqPage({
   const dict = getDictionary(safeLocale);
   const copy = seoCopy(safeLocale);
   const items = faqItems(safeLocale);
+  const categories = await listCategories();
 
   return (
     <div className="container-page max-w-3xl py-12">
@@ -90,6 +93,37 @@ export default async function FaqPage({
           </Link>
         </div>
       </Card>
+
+      {categories.length > 0 && (
+        <section className="mt-8" aria-labelledby="faq-categories-heading">
+          <h2 id="faq-categories-heading" className="font-display text-lg font-bold text-ink-900">
+            {safeLocale === "es"
+              ? "Explora servicios en Medellín"
+              : safeLocale === "he"
+                ? "שירותים במדיין"
+                : "Browse services in Medellín"}
+          </h2>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {allCategoryLinks(safeLocale, categories).map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="rounded-full border border-sand-300 bg-white px-4 py-1.5 text-xs font-semibold text-ink-700 hover:border-terracotta-500 hover:text-terracotta-600"
+              >
+                {link.name}
+              </Link>
+            ))}
+          </div>
+          <div className="mt-4 flex flex-wrap gap-4 text-sm font-semibold">
+            <Link href={cityPath(safeLocale, "medellin")} className="text-emerald-800 hover:underline">
+              {copy.labels.city}
+            </Link>
+            <Link href={bundlesPath(safeLocale)} className="text-terracotta-600 hover:underline">
+              {dict.nav.bundles}
+            </Link>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

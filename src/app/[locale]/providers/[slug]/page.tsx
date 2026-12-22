@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { BadgeCheck, Calendar, Clock, MapPin, Star } from "lucide-react";
 import type { Locale } from "@/i18n/config";
-import { getCommissionRateBps, getProviderBySlug } from "@/lib/db/queries";
+import { getCommissionRateBps, getProviderBySlug, searchProviders } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isPayPalConfigured } from "@/lib/payments";
 import { Avatar, Badge, Card } from "@/components/ui/primitives";
@@ -16,6 +16,7 @@ import {
   pageMetadata,
   seoCopy,
 } from "@/lib/seo";
+import { categoryPath, relatedProviderLinks } from "@/lib/internal-links";
 
 export const runtime = "edge";
 
@@ -73,6 +74,8 @@ export default async function ProviderProfilePage({
 
   const { provider, services, reviews } = data;
   const safeLocale = locale as Locale;
+  const relatedProviders = await searchProviders({ category: provider.category_slug });
+  const relatedLinks = relatedProviderLinks(safeLocale, relatedProviders, provider.slug, 4);
   const copy = seoCopy(safeLocale);
   const categoryName = localizedCategory(safeLocale, provider);
 
@@ -213,6 +216,33 @@ export default async function ProviderProfilePage({
               </div>
             )}
           </Card>
+
+          {relatedLinks.length > 0 && (
+            <Card className="p-6">
+              <h2 className="font-display text-xl font-bold text-ink-900">
+                {safeLocale === "es"
+                  ? `Más prestadores de ${categoryName} en Medellín`
+                  : safeLocale === "he"
+                    ? `עוד בעלי מקצוע בתחום ${categoryName} במדיין`
+                    : `More ${categoryName} providers in Medellín`}
+              </h2>
+              <ul className="mt-4 space-y-2 text-sm">
+                {relatedLinks.map((link) => (
+                  <li key={link.href}>
+                    <Link href={link.href} className="font-semibold text-terracotta-600 hover:underline">
+                      {link.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href={categoryPath(safeLocale, provider.category_slug)}
+                className="mt-4 inline-block text-sm font-semibold text-emerald-800 hover:underline"
+              >
+                {copy.labels.providers} → {categoryName}
+              </Link>
+            </Card>
+          )}
         </div>
 
         <div>
