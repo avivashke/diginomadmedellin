@@ -131,6 +131,11 @@ export async function createPayPalOrder(input: {
 export async function capturePayPalOrder(orderId: string): Promise<{
   captureId: string;
   status: string;
+  orderId: string;
+  customId: string | null;
+  referenceId: string | null;
+  amountValue: string | null;
+  currencyCode: string | null;
 }> {
   const token = await getPayPalAccessToken();
   const res = await fetch(
@@ -151,11 +156,23 @@ export async function capturePayPalOrder(orderId: string): Promise<{
     id: string;
     status: string;
     purchase_units?: Array<{
+      custom_id?: string;
+      reference_id?: string;
+      amount?: { currency_code?: string; value?: string };
       payments?: { captures?: Array<{ id: string }> };
     }>;
   };
-  const captureId = data.purchase_units?.[0]?.payments?.captures?.[0]?.id ?? data.id;
-  return { captureId, status: data.status };
+  const unit = data.purchase_units?.[0];
+  const captureId = unit?.payments?.captures?.[0]?.id ?? data.id;
+  return {
+    captureId,
+    status: data.status,
+    orderId: data.id,
+    customId: unit?.custom_id ?? null,
+    referenceId: unit?.reference_id ?? null,
+    amountValue: unit?.amount?.value ?? null,
+    currencyCode: unit?.amount?.currency_code ?? null,
+  };
 }
 
 export async function refundPayPalCapture(

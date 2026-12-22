@@ -79,14 +79,28 @@ export async function GET(request: Request) {
       return NextResponse.redirect(new URL(`/${locale}/bookings/${booking.id}?paid=1`, url.origin));
     }
 
-    let capture: { captureId: string; status: string };
+    let capture: Awaited<ReturnType<typeof capturePayPalOrder>>;
+    let mismatch = false;
     try {
       capture = await capturePayPalOrder(orderId);
       if (capture.status && capture.status !== "COMPLETED") {
         throw new Error(`PayPal capture not completed: ${capture.status}`);
       }
+      // The captured order must belong to this booking and match its amount.
+      const capturedBookingId = capture.customId ?? capture.referenceId;
+      const expectedCents = Math.round(Number(capture.amountValue) * 100);
+      if (
+        capture.orderId !== orderId ||
+        capturedBookingId !== booking.id ||
+        capture.currencyCode !== "USD" ||
+        !Number.isFinite(expectedCents) ||
+        expectedCents !== booking.amount_cents
+      ) {
+        mismatch = true;
+        throw new Error("PayPal capture mismatch: order, booking or amount does not match.");
+      }
     } catch {
-      // Failed, cancelled, or expired payment: return the booking to unpaid.
+      // Failed, cancelled, expired, or mismatched payment: return the booking to unpaid.
       await db
         .prepare(
           `UPDATE bookings
@@ -95,7 +109,9 @@ export async function GET(request: Request) {
         )
         .bind(previousStatus, booking.id)
         .run();
-      return NextResponse.redirect(new URL(`/${locale}/bookings/${booking.id}?payment=failed`, url.origin));
+      return NextResponse.redirect(
+        new URL(`/${locale}/bookings/${booking.id}?payment=${mismatch ? "mismatch" : "failed"}`, url.origin)
+      );
     }
 
     await db

@@ -232,13 +232,28 @@ describe("PayPal Orders v2 with mocked HTTP", () => {
         return jsonResponse({
           id: "ORDER-1",
           status: "COMPLETED",
-          purchase_units: [{ payments: { captures: [{ id: "CAP-9" }] } }],
+          purchase_units: [
+            {
+              custom_id: "bk_1",
+              reference_id: "bk_1",
+              amount: { currency_code: "USD", value: "125.00" },
+              payments: { captures: [{ id: "CAP-9" }] },
+            },
+          ],
         });
       }
       return jsonResponse({ name: "UNPROCESSABLE_ENTITY" }, 422);
     });
 
-    await expect(capturePayPalOrder("ORDER-1")).resolves.toEqual({ captureId: "CAP-9", status: "COMPLETED" });
+    await expect(capturePayPalOrder("ORDER-1")).resolves.toEqual({
+      captureId: "CAP-9",
+      status: "COMPLETED",
+      orderId: "ORDER-1",
+      customId: "bk_1",
+      referenceId: "bk_1",
+      amountValue: "125.00",
+      currencyCode: "USD",
+    });
     await expect(capturePayPalOrder("ORDER-BAD")).rejects.toThrow(/PayPal capture failed \(422\)/);
   });
 

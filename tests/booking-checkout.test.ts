@@ -84,7 +84,18 @@ const state = vi.hoisted(() => ({
   refundCalls: 0,
   refundImpl: null as ((input: { externalPaymentId: string }) => Promise<{ refundExternalId: string }>) | null,
   capturePayPalCalls: 0,
-  capturePayPalImpl: null as ((orderId: string) => Promise<{ captureId: string; status: string }>) | null,
+  captureBookingId: "",
+  capturePayPalImpl: null as
+    | ((orderId: string) => Promise<{
+        captureId: string;
+        status: string;
+        orderId?: string;
+        customId?: string | null;
+        referenceId?: string | null;
+        amountValue?: string | null;
+        currencyCode?: string | null;
+      }>)
+    | null,
 }));
 
 class FakeD1 {
@@ -469,7 +480,17 @@ vi.mock("@/lib/payments", async (importOriginal) => {
     capturePayPalOrder: async (orderId: string) => {
       state.capturePayPalCalls += 1;
       if (!state.capturePayPalImpl) throw new Error("no capture mock");
-      return state.capturePayPalImpl(orderId);
+      const result = await state.capturePayPalImpl(orderId);
+      if (result.orderId !== undefined || result.customId !== undefined) return result;
+      const booking = state.db.bookings.find((b) => b.id === state.captureBookingId);
+      return {
+        ...result,
+        orderId,
+        customId: state.captureBookingId || null,
+        referenceId: state.captureBookingId || null,
+        amountValue: booking ? (booking.amount_cents / 100).toFixed(2) : null,
+        currencyCode: "USD",
+      };
     },
     getPaymentProvider: () => ({
       name: "mock" as const,
@@ -541,6 +562,7 @@ function patchBookingRequest(id: string, body: Record<string, unknown>) {
 }
 
 function paypalRequest(query: string) {
+  state.captureBookingId = new URL(`http://localhost/?${query}`).searchParams.get("bookingId") ?? "";
   return paypalReturn(new Request(`${ORIGIN}/api/payments/paypal?${query}`));
 }
 
@@ -1044,12 +1066,66 @@ describe("PayPal checkout return callback", () => {
     expect(state.db.payments).toHaveLength(1);
   });
 
-  it("rejects another user's callback without capturing", async () => {
-    const bookingId = await createPaypalBooking();
+  it("rejects another user's callback without capturing", async () => {    const bookingId = await createPaypalBooking();
     state.user = { ...customer, id: "usr_other" };
     const res = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
     expect(res.headers.get("location")).toBe(`${ORIGIN}/en/dashboard?payment=forbidden`);
     expect(state.capturePayPalCalls).toBe(0);
+    expect(state.db.bookings[0].escrow_status).toBe("unpaid");
+  });
+
+  it("refuses a captured order that belongs to another booking", async () => {
+    const bookingId = await createPaypalBooking();
+    state.capturePayPalImpl = async (orderId) => ({
+      captureId: "cap_other",
+      status: "COMPLETED",
+      orderId,
+      customId: "bk_other",
+      referenceId: "bk_other",
+      amountValue: "200.00",
+      currencyCode: "USD",
+    });
+    const res = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?payment=mismatch`);
+    expect(state.db.payments).toHaveLength(0);
+    expect(state.db.bookings[0].status).toBe("requested");
+    expect(state.db.bookings[0].escrow_status).toBe("unpaid");
+    expect(state.db.bookings[0].auto_release_at).toBeNull();
+  });
+
+  it("refuses a captured order whose amount does not match the booking", async () => {
+    const bookingId = await createPaypalBooking();
+    state.capturePayPalImpl = async (orderId) => ({
+      captureId: "cap_under",
+      status: "COMPLETED",
+      orderId,
+      customId: bookingId,
+      referenceId: bookingId,
+      amountValue: "1.00",
+      currencyCode: "USD",
+    });
+    const res = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?payment=mismatch`);
+    expect(state.db.payments).toHaveLength(0);
+    expect(state.db.bookings[0].status).toBe("requested");
+    expect(state.db.bookings[0].escrow_status).toBe("unpaid");
+    expect(state.db.bookings[0].auto_release_at).toBeNull();
+
+    // A different returned order id is refused too.
+    state.capturePayPalImpl = async () => ({
+      captureId: "cap_wrong_order",
+      status: "COMPLETED",
+      orderId: "order_other",
+      customId: bookingId,
+      referenceId: bookingId,
+      amountValue: "200.00",
+      currencyCode: "USD",
+    });
+    const wrongOrder = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
+    expect(wrongOrder.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?payment=mismatch`);
+    expect(state.db.payments).toHaveLength(0);
     expect(state.db.bookings[0].escrow_status).toBe("unpaid");
   });
 
