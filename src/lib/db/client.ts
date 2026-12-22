@@ -22,6 +22,10 @@ export interface CloudflareEnv {
   PAYPAL_CLIENT_ID?: string;
   PAYPAL_CLIENT_SECRET?: string;
   PAYPAL_ENV?: string;
+  PAYPAL_QUOTE_CHECKOUT_ENABLED?: string;
+  PAYPAL_WEBHOOK_ENABLED?: string;
+  PAYPAL_WEBHOOK_ID?: string;
+  PAYPAL_WEBHOOK_VERIFY_STUB?: string;
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
   WHATSAPP_TOKEN?: string;

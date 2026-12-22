@@ -74,10 +74,15 @@ const state = vi.hoisted(() => ({
   db: null as unknown as FakeD1,
   user: null as FakeUser | null,
   paypalConfigured: false,
+  quoteCheckout: false,
+  createOrderCalls: 0,
+  createOrderImpl: null as (() => Promise<{ orderId: string; approveUrl: string }>) | null,
   captureCalls: 0,
   captureImpl: null as ((input: { bookingId: string }) => Promise<unknown>) | null,
   releaseCalls: 0,
+  releaseImpl: null as ((input: { externalPaymentId: string }) => Promise<{ payoutExternalId: string }>) | null,
   refundCalls: 0,
+  refundImpl: null as ((input: { externalPaymentId: string }) => Promise<{ refundExternalId: string }>) | null,
   capturePayPalCalls: 0,
   capturePayPalImpl: null as ((orderId: string) => Promise<{ captureId: string; status: string }>) | null,
 }));
@@ -251,7 +256,7 @@ class FakeD1 {
           return { meta: { changes: 1 } };
         }
         if (sql.includes("INSERT INTO payments")) {
-          if (sql.includes("'stripe_connect'")) {
+          if (sql.includes("'paypal'")) {
             const [id, booking_id, external_id, amount_cents, platform_fee_cents] = p as [
               string,
               string,
@@ -262,7 +267,7 @@ class FakeD1 {
             self.payments.push({
               id,
               booking_id,
-              provider_name: "stripe_connect",
+              provider_name: "paypal",
               external_id,
               amount_cents,
               platform_fee_cents,
@@ -452,10 +457,15 @@ vi.mock("@/lib/payments", async (importOriginal) => {
   return {
     ...actual,
     isPayPalConfigured: () => state.paypalConfigured,
-    createPayPalOrder: async () => ({
-      orderId: "order_1",
-      approveUrl: "https://paypal.test/approve?token=order_1",
-    }),
+    isQuoteCheckoutEnabled: () => state.paypalConfigured && state.quoteCheckout,
+    createPayPalOrder: async (input: { bookingId: string }) => {
+      state.createOrderCalls += 1;
+      if (state.createOrderImpl) return state.createOrderImpl();
+      return {
+        orderId: `order_${state.createOrderCalls}`,
+        approveUrl: `https://paypal.test/approve?token=order_${state.createOrderCalls}&bookingId=${input.bookingId}`,
+      };
+    },
     capturePayPalOrder: async (orderId: string) => {
       state.capturePayPalCalls += 1;
       if (!state.capturePayPalImpl) throw new Error("no capture mock");
@@ -470,10 +480,12 @@ vi.mock("@/lib/payments", async (importOriginal) => {
       },
       releaseEscrow: async (input: { externalPaymentId: string }) => {
         state.releaseCalls += 1;
+        if (state.releaseImpl) return state.releaseImpl(input);
         return { payoutExternalId: `payout_${input.externalPaymentId}` };
       },
       refundEscrow: async (input: { externalPaymentId: string }) => {
         state.refundCalls += 1;
+        if (state.refundImpl) return state.refundImpl(input);
         return { refundExternalId: `refund_${input.externalPaymentId}` };
       },
     }),
@@ -543,21 +555,42 @@ async function newQuoteBooking() {
   return data.bookingId;
 }
 
+// Quote acceptance: pay_escrow creates a PayPal order, then the buyer returns
+// to /api/payments/paypal and the route captures the order.
+async function payQuoteBooking(bookingId: string) {
+  const pay = await patchBookingRequest(bookingId, { action: "pay_escrow", locale: "en" });
+  expect(pay.status).toBe(200);
+  const data = (await pay.json()) as { paypalApproveUrl?: string };
+  expect(data.paypalApproveUrl).toBeTruthy();
+  const callback = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
+  expect(callback.status).toBe(307);
+  return callback;
+}
+
+function resetPayPalCapture() {
+  state.capturePayPalCalls = 0;
+  state.capturePayPalImpl = async () => ({ captureId: "cap_1", status: "COMPLETED" });
+}
+
 describe("Booking checkout and escrow state machine", () => {
   beforeEach(() => {
     state.db = new FakeD1();
     state.user = customer;
-    // Escrow mode: PayPal keys are set, so pay_escrow is allowed.
+    // Escrow mode: PayPal keys are set and quote checkout is enabled.
     state.paypalConfigured = true;
+    state.quoteCheckout = true;
+    state.createOrderCalls = 0;
+    state.createOrderImpl = null;
     state.captureCalls = 0;
     state.captureImpl = null;
     state.releaseCalls = 0;
+    state.releaseImpl = null;
     state.refundCalls = 0;
-    state.capturePayPalCalls = 0;
-    state.capturePayPalImpl = null;
+    state.refundImpl = null;
+    resetPayPalCapture();
   });
 
-  it("happy path: create -> pay escrow -> start work -> confirm completion releases payout", async () => {
+  it("happy path: create quote -> accept (PayPal order) -> return capture -> start work -> confirm completion releases payout", async () => {
     const res = await createBookingRequest({
       bookingType: "quote",
       providerId: "prov_1",
@@ -574,15 +607,27 @@ describe("Booking checkout and escrow state machine", () => {
     expect(created.provider_payout_cents).toBe(8800);
 
     state.user = customer;
-    const pay = await patchBookingRequest(bookingId, { action: "pay_escrow" });
+    const pay = await patchBookingRequest(bookingId, { action: "pay_escrow", locale: "en" });
     expect(pay.status).toBe(200);
+    const payData = (await pay.json()) as { ok: boolean; paypalApproveUrl: string };
+    expect(payData.paypalApproveUrl).toContain("https://paypal.test/approve");
+    expect(state.createOrderCalls).toBe(1);
+    expect(state.db.payments).toHaveLength(0);
+    expect(state.db.bookings.find((b) => b.id === bookingId)!.escrow_status).toBe("unpaid");
+
+    const callback = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
+    expect(callback.status).toBe(307);
+    expect(callback.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?paid=1`);
+    expect(state.capturePayPalCalls).toBe(1);
+
     let booking = state.db.bookings.find((b) => b.id === bookingId)!;
     expect(booking.status).toBe("confirmed");
     expect(booking.escrow_status).toBe("held");
     expect(booking.auto_release_at).toBeTruthy();
     expect(state.db.payments).toHaveLength(1);
     expect(state.db.payments[0].status).toBe("captured");
-    expect(state.captureCalls).toBe(1);
+    expect(state.db.payments[0].provider_name).toBe("paypal");
+    expect(state.db.payments[0].external_id).toBe("paypal_cap_1");
 
     state.user = provider;
     const start = await patchBookingRequest(bookingId, { action: "start_work" });
@@ -600,7 +645,7 @@ describe("Booking checkout and escrow state machine", () => {
     expect(state.db.payouts).toHaveLength(1);
     expect(state.db.payouts[0].amount_cents).toBe(8800);
     expect(state.releaseCalls).toBe(1);
-    expect(state.db.audits.map((a) => a.action)).toContain("booking.escrow_captured");
+    expect(state.db.audits.map((a) => a.action)).toContain("payment.paypal_captured");
     expect(state.db.audits.map((a) => a.action)).toContain("booking.escrow_released");
   });
 
@@ -615,56 +660,95 @@ describe("Booking checkout and escrow state machine", () => {
     expect(state.db.bookings).toHaveLength(0);
   });
 
-  it("duplicate pay_escrow submit captures only once", async () => {
+  it("repeated pay_escrow creates orders but no payment; repeated callback captures only once", async () => {
     const bookingId = await newQuoteBooking();
     state.user = customer;
 
-    const [a, b] = await Promise.all([
-      patchBookingRequest(bookingId, { action: "pay_escrow" }),
-      patchBookingRequest(bookingId, { action: "pay_escrow" }),
-    ]);
-    const statuses = [a.status, b.status].sort();
-    expect(statuses).toEqual([200, 400]);
-    expect(state.captureCalls).toBe(1);
-    expect(state.db.payments).toHaveLength(1);
+    const first = await patchBookingRequest(bookingId, { action: "pay_escrow", locale: "en" });
+    const second = await patchBookingRequest(bookingId, { action: "pay_escrow", locale: "en" });
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(state.createOrderCalls).toBe(2);
+    expect(state.capturePayPalCalls).toBe(0);
+    expect(state.db.payments).toHaveLength(0);
 
-    // A later third attempt is also rejected and changes nothing.
-    const c = await patchBookingRequest(bookingId, { action: "pay_escrow" });
-    expect(c.status).toBe(400);
-    expect(state.captureCalls).toBe(1);
+    const cb1 = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
+    expect(cb1.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?paid=1`);
+    const cb2 = await paypalRequest(`token=order_2&bookingId=${bookingId}&locale=en`);
+    expect(cb2.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?paid=1`);
+    expect(state.capturePayPalCalls).toBe(1);
     expect(state.db.payments).toHaveLength(1);
     expect(state.db.bookings[0].escrow_status).toBe("held");
+
+    // Once held, pay_escrow is refused again.
+    const again = await patchBookingRequest(bookingId, { action: "pay_escrow", locale: "en" });
+    expect(again.status).toBe(400);
+    expect(state.createOrderCalls).toBe(2);
+    expect(state.db.payments).toHaveLength(1);
   });
 
-  it("failed payment reverts the booking to unpaid and a retry succeeds", async () => {
+  it("rejects pay_escrow when PayPal keys exist but PAYPAL_QUOTE_CHECKOUT_ENABLED is off", async () => {
+    state.quoteCheckout = false;
     const bookingId = await newQuoteBooking();
     state.user = customer;
-    state.captureImpl = async () => {
+    const res = await patchBookingRequest(bookingId, { action: "pay_escrow", locale: "en" });
+    expect(res.status).toBe(400);
+    const data = (await res.json()) as { error: string };
+    expect(data.error).toMatch(/not enabled/i);
+    expect(state.createOrderCalls).toBe(0);
+    expect(state.captureCalls).toBe(0);
+    expect(state.db.payments).toHaveLength(0);
+    const booking = state.db.bookings.find((b) => b.id === bookingId)!;
+    expect(booking.escrow_status).toBe("unpaid");
+  });
+
+  it("failed PayPal order creation keeps the booking unpaid and records no payment", async () => {
+    const bookingId = await newQuoteBooking();
+    state.user = customer;
+    state.createOrderImpl = async () => {
+      throw new Error("PayPal down");
+    };
+    const res = await patchBookingRequest(bookingId, { action: "pay_escrow", locale: "en" });
+    expect(res.status).toBe(502);
+    const booking = state.db.bookings.find((b) => b.id === bookingId)!;
+    expect(booking.status).toBe("requested");
+    expect(booking.escrow_status).toBe("unpaid");
+    expect(state.db.payments).toHaveLength(0);
+  });
+
+  it("failed capture on return reverts the booking to unpaid and a retry succeeds", async () => {
+    const bookingId = await newQuoteBooking();
+    state.user = customer;
+    const pay = await patchBookingRequest(bookingId, { action: "pay_escrow", locale: "en" });
+    expect(pay.status).toBe(200);
+
+    state.capturePayPalImpl = async () => {
       throw new Error("card declined");
     };
-
-    const failed = await patchBookingRequest(bookingId, { action: "pay_escrow" });
-    expect(failed.status).toBe(502);
-    expect(state.captureCalls).toBe(1);
+    const failed = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
+    expect(failed.status).toBe(307);
+    expect(failed.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?payment=failed`);
+    expect(state.capturePayPalCalls).toBe(1);
     expect(state.db.payments).toHaveLength(0);
     let booking = state.db.bookings.find((b) => b.id === bookingId)!;
     expect(booking.status).toBe("requested");
     expect(booking.escrow_status).toBe("unpaid");
     expect(booking.auto_release_at).toBeNull();
 
-    state.captureImpl = null;
-    const retry = await patchBookingRequest(bookingId, { action: "pay_escrow" });
-    expect(retry.status).toBe(200);
+    state.capturePayPalImpl = async () => ({ captureId: "cap_2", status: "COMPLETED" });
+    const retry = await paypalRequest(`token=order_2&bookingId=${bookingId}&locale=en`);
+    expect(retry.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?paid=1`);
     booking = state.db.bookings.find((b) => b.id === bookingId)!;
     expect(booking.escrow_status).toBe("held");
     expect(state.db.payments).toHaveLength(1);
-    expect(state.captureCalls).toBe(2);
+    expect(state.capturePayPalCalls).toBe(2);
   });
 
   it("duplicate confirm_completion releases escrow and payout only once", async () => {
     const bookingId = await newQuoteBooking();
     state.user = customer;
-    expect((await patchBookingRequest(bookingId, { action: "pay_escrow" })).status).toBe(200);
+    await payQuoteBooking(bookingId);
+    state.capturePayPalCalls = 0;
 
     const [a, b] = await Promise.all([
       patchBookingRequest(bookingId, { action: "confirm_completion" }),
@@ -685,7 +769,7 @@ describe("Booking checkout and escrow state machine", () => {
     expect((await patchBookingRequest(bookingId, { action: "open_dispute" })).status).toBe(400);
 
     // Pay, dispute, then completion must be refused while disputed.
-    expect((await patchBookingRequest(bookingId, { action: "pay_escrow" })).status).toBe(200);
+    await payQuoteBooking(bookingId);
     expect((await patchBookingRequest(bookingId, { action: "open_dispute" })).status).toBe(200);
     const blocked = await patchBookingRequest(bookingId, { action: "confirm_completion" });
     expect(blocked.status).toBe(400);
@@ -693,9 +777,10 @@ describe("Booking checkout and escrow state machine", () => {
     expect(state.db.payouts).toHaveLength(0);
 
     // Completed bookings cannot be cancelled.
+    state.capturePayPalImpl = async () => ({ captureId: "cap_2", status: "COMPLETED" });
     const secondId = await newQuoteBooking();
     state.user = customer;
-    expect((await patchBookingRequest(secondId, { action: "pay_escrow" })).status).toBe(200);
+    await payQuoteBooking(secondId);
     expect((await patchBookingRequest(secondId, { action: "confirm_completion" })).status).toBe(200);
     const cancel = await patchBookingRequest(secondId, { action: "cancel" });
     expect(cancel.status).toBe(400);
@@ -705,7 +790,7 @@ describe("Booking checkout and escrow state machine", () => {
   it("cancelling held escrow refunds once; unpaid cancelled booking cannot be paid", async () => {
     const heldId = await newQuoteBooking();
     state.user = customer;
-    expect((await patchBookingRequest(heldId, { action: "pay_escrow" })).status).toBe(200);
+    await payQuoteBooking(heldId);
     const cancel = await patchBookingRequest(heldId, { action: "cancel" });
     expect(cancel.status).toBe(200);
     expect((await cancel.json()) as { refunded: boolean }).toEqual({ ok: true, refunded: true });
@@ -721,9 +806,9 @@ describe("Booking checkout and escrow state machine", () => {
     const unpaidId = await newQuoteBooking();
     state.user = customer;
     expect((await patchBookingRequest(unpaidId, { action: "cancel" })).status).toBe(200);
-    const payCancelled = await patchBookingRequest(unpaidId, { action: "pay_escrow" });
+    const payCancelled = await patchBookingRequest(unpaidId, { action: "pay_escrow", locale: "en" });
     expect(payCancelled.status).toBe(400);
-    expect(state.captureCalls).toBe(1); // only the held booking was ever captured
+    expect(state.createOrderCalls).toBe(1); // only the held booking requested an order
   });
 
   it("admin refund requires held escrow", async () => {
@@ -731,7 +816,7 @@ describe("Booking checkout and escrow state machine", () => {
     state.user = admin;
     expect((await patchBookingRequest(bookingId, { action: "refund" })).status).toBe(400);
     state.user = customer;
-    expect((await patchBookingRequest(bookingId, { action: "pay_escrow" })).status).toBe(200);
+    await payQuoteBooking(bookingId);
     state.user = admin;
     const refund = await patchBookingRequest(bookingId, { action: "refund" });
     expect(refund.status).toBe(200);
@@ -740,6 +825,39 @@ describe("Booking checkout and escrow state machine", () => {
     expect((await patchBookingRequest(bookingId, { action: "refund" })).status).toBe(400);
     expect(state.refundCalls).toBe(1);
   });
+
+  it("confirm_completion fails loudly when provider payout is not implemented and keeps escrow held", async () => {
+    const bookingId = await newQuoteBooking();
+    state.user = customer;
+    await payQuoteBooking(bookingId);
+    state.releaseImpl = async () => {
+      throw new Error("PayPal provider payout release is not implemented.");
+    };
+    const res = await patchBookingRequest(bookingId, { action: "confirm_completion" });
+    expect(res.status).toBe(501);
+    const data = (await res.json()) as { error: string };
+    expect(data.error).toMatch(/not implemented/i);
+    const booking = state.db.bookings.find((b) => b.id === bookingId)!;
+    expect(booking.status).toBe("confirmed");
+    expect(booking.escrow_status).toBe("held");
+    expect(state.db.payouts).toHaveLength(0);
+  });
+
+  it("refund fails loudly when the provider refund fails and keeps escrow held", async () => {
+    const bookingId = await newQuoteBooking();
+    state.user = customer;
+    await payQuoteBooking(bookingId);
+    state.user = admin;
+    state.refundImpl = async () => {
+      throw new Error("PayPal refund failed (422): capture already refunded");
+    };
+    const res = await patchBookingRequest(bookingId, { action: "refund" });
+    expect(res.status).toBe(502);
+    const booking = state.db.bookings.find((b) => b.id === bookingId)!;
+    expect(booking.status).toBe("confirmed");
+    expect(booking.escrow_status).toBe("held");
+    expect(state.db.payments[0].status).toBe("captured");
+  });
 });
 
 describe("direct_quote mode (no PayPal keys)", () => {
@@ -747,10 +865,16 @@ describe("direct_quote mode (no PayPal keys)", () => {
     state.db = new FakeD1();
     state.user = customer;
     state.paypalConfigured = false;
+    state.quoteCheckout = false;
+    state.createOrderCalls = 0;
+    state.createOrderImpl = null;
     state.captureCalls = 0;
     state.captureImpl = null;
     state.releaseCalls = 0;
+    state.releaseImpl = null;
     state.refundCalls = 0;
+    state.refundImpl = null;
+    resetPayPalCapture();
   });
 
   it("rejects pay_escrow and records no mock payment", async () => {
@@ -760,6 +884,7 @@ describe("direct_quote mode (no PayPal keys)", () => {
     expect(res.status).toBe(400);
     const data = (await res.json()) as { error: string };
     expect(data.error).toMatch(/not enabled/i);
+    expect(state.createOrderCalls).toBe(0);
     expect(state.captureCalls).toBe(0);
     expect(state.db.payments).toHaveLength(0);
     const booking = state.db.bookings.find((b) => b.id === id)!;
@@ -773,6 +898,7 @@ describe("direct_quote mode (no PayPal keys)", () => {
     state.user = admin;
     const res = await patchBookingRequest(id, { action: "pay_escrow" });
     expect(res.status).toBe(400);
+    expect(state.createOrderCalls).toBe(0);
     expect(state.captureCalls).toBe(0);
     expect(state.db.payments).toHaveLength(0);
   });
@@ -835,12 +961,16 @@ describe("PayPal checkout return callback", () => {
     state.db = new FakeD1();
     state.user = customer;
     state.paypalConfigured = true;
+    state.quoteCheckout = true;
+    state.createOrderCalls = 0;
+    state.createOrderImpl = null;
     state.captureCalls = 0;
     state.captureImpl = null;
     state.releaseCalls = 0;
+    state.releaseImpl = null;
     state.refundCalls = 0;
-    state.capturePayPalCalls = 0;
-    state.capturePayPalImpl = null;
+    state.refundImpl = null;
+    resetPayPalCapture();
   });
 
   async function createPaypalBooking() {
@@ -857,12 +987,11 @@ describe("PayPal checkout return callback", () => {
     return data.bookingId;
   }
 
-  it("happy path captures and holds escrow", async () => {
+  it("happy path captures and holds escrow with provider_name 'paypal'", async () => {
     const bookingId = await createPaypalBooking();
     expect(state.db.bookings[0].escrow_status).toBe("unpaid");
     expect(state.db.bookings[0].amount_cents).toBe(20000);
 
-    state.capturePayPalImpl = async () => ({ captureId: "cap_1", status: "COMPLETED" });
     const res = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?paid=1`);
@@ -873,6 +1002,7 @@ describe("PayPal checkout return callback", () => {
     expect(booking.escrow_status).toBe("held");
     expect(booking.auto_release_at).toBeTruthy();
     expect(state.db.payments).toHaveLength(1);
+    expect(state.db.payments[0].provider_name).toBe("paypal");
     expect(state.db.payments[0].external_id).toBe("paypal_cap_1");
     expect(state.db.payments[0].amount_cents).toBe(20000);
     expect(state.db.audits.map((a) => a.action)).toContain("payment.paypal_captured");
@@ -880,7 +1010,6 @@ describe("PayPal checkout return callback", () => {
 
   it("duplicate callback (refresh) does not capture or insert a second payment", async () => {
     const bookingId = await createPaypalBooking();
-    state.capturePayPalImpl = async () => ({ captureId: "cap_1", status: "COMPLETED" });
     expect((await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`)).status).toBe(307);
 
     const again = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
@@ -917,7 +1046,6 @@ describe("PayPal checkout return callback", () => {
 
   it("rejects another user's callback without capturing", async () => {
     const bookingId = await createPaypalBooking();
-    state.capturePayPalImpl = async () => ({ captureId: "cap_1", status: "COMPLETED" });
     state.user = { ...customer, id: "usr_other" };
     const res = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
     expect(res.headers.get("location")).toBe(`${ORIGIN}/en/dashboard?payment=forbidden`);

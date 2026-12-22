@@ -101,7 +101,7 @@ export async function GET(request: Request) {
     await db
       .prepare(
         `INSERT INTO payments (id, booking_id, provider_name, external_id, amount_cents, platform_fee_cents, status)
-         VALUES (?, ?, 'stripe_connect', ?, ?, ?, 'captured')`
+         VALUES (?, ?, 'paypal', ?, ?, ?, 'captured')`
       )
       .bind(
         generateId("pay"),

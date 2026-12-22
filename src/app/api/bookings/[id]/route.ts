@@ -4,7 +4,14 @@ import { ensureDatabaseReady } from "@/lib/db/client";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getBookingDetail, getCommissionRateBps, getAutoReleaseDays, logAudit } from "@/lib/db/queries";
 import { releaseEscrowForBooking } from "@/lib/escrow/release";
-import { calculateCommission, getPaymentProvider, isPayPalConfigured } from "@/lib/payments";
+import {
+  calculateCommission,
+  createPayPalOrder,
+  getPaymentProvider,
+  isPayPalConfigured,
+  isQuoteCheckoutEnabled,
+} from "@/lib/payments";
+import { getAppBaseUrl } from "@/lib/notifications";
 import { isSameOriginRequest } from "@/lib/security/csrf";
 import { generateId } from "@/lib/utils";
 
@@ -62,7 +69,21 @@ const patchSchema = z.object({
     "cancel",
   ]),
   quotedAmountUsd: z.number().min(5).max(50000).optional(),
+  locale: z.enum(["en", "es", "he"]).optional().default("en"),
 });
+
+function providerErrorResponse(err: unknown, fallback: string): NextResponse {
+  const message = err instanceof Error ? err.message : fallback;
+  const notImplemented = /not implemented/i.test(message);
+  return NextResponse.json(
+    {
+      error: notImplemented
+        ? "Provider payout is not implemented yet. The escrow stays held."
+        : message || fallback,
+    },
+    { status: notImplemented ? 501 : 502 }
+  );
+}
 
 export async function PATCH(
   request: Request,
@@ -117,8 +138,8 @@ export async function PATCH(
 
   if (parsed.data.action === "pay_escrow") {
     if (!isCustomer && !isAdmin) return NextResponse.json({ error: "Only customer can pay." }, { status: 403 });
-    // In direct_quote mode no online payment exists. Refuse the action so the
-    // internal tracker never records a fake captured payment.
+    // In direct_quote mode no online payment exists. Refuse the action so no
+    // fake captured payment is ever recorded.
     if (!isPayPalConfigured()) {
       return NextResponse.json(
         {
@@ -128,67 +149,48 @@ export async function PATCH(
         { status: 400 }
       );
     }
+    // PayPal keys exist but quote checkout is not switched on: do not fall back
+    // to the internal mock tracker. Fail with a clear message instead.
+    if (!isQuoteCheckoutEnabled()) {
+      return NextResponse.json(
+        { error: "Online quote payment is not enabled. Agree the quote with the provider in this thread." },
+        { status: 400 }
+      );
+    }
     if (booking.status === "cancelled") {
       return NextResponse.json({ error: "Cancelled booking cannot be paid." }, { status: 400 });
     }
     if (booking.escrow_status !== "unpaid") {
       return NextResponse.json({ error: "Escrow already captured." }, { status: 400 });
     }
-    const autoReleaseDays = await getAutoReleaseDays();
-    const autoReleaseAt = new Date(Date.now() + autoReleaseDays * 86400_000).toISOString();
-    // Claim the booking atomically before charging, so a double submit or two
-    // open tabs cannot capture the customer twice.
-    const claim = await db
-      .prepare(
-        `UPDATE bookings
-         SET status = 'confirmed', escrow_status = 'held', auto_release_at = ?, updated_at = datetime('now')
-         WHERE id = ? AND escrow_status = 'unpaid' AND status NOT IN ('cancelled', 'completed')`
-      )
-      .bind(autoReleaseAt, booking.id)
-      .run();
-    const claimResult = claim as { meta?: { changes?: number } } | undefined;
-    if (claimResult?.meta && claimResult.meta.changes === 0) {
-      return NextResponse.json({ error: "Escrow already captured." }, { status: 400 });
+    if (booking.amount_cents <= 0) {
+      return NextResponse.json({ error: "Booking has no amount to charge yet." }, { status: 400 });
     }
-    let capture;
+
+    // Quote acceptance: create a real PayPal order. The booking stays unpaid
+    // until the buyer approves and PayPal returns to /api/payments/paypal
+    // (or the capture webhook arrives).
+    const locale = parsed.data.locale;
+    const baseUrl = getAppBaseUrl(request.url);
+    let order: { orderId: string; approveUrl: string };
     try {
-      capture = await paymentProvider.captureEscrow({
+      order = await createPayPalOrder({
         bookingId: booking.id,
+        title: booking.title,
         amountCents: booking.amount_cents,
-        platformFeeCents: booking.platform_fee_cents,
-        customerEmail: booking.customer_email,
+        returnUrl: `${baseUrl}/api/payments/paypal?bookingId=${booking.id}&locale=${locale}`,
+        cancelUrl: `${baseUrl}/${locale}/bookings/${booking.id}?payment=cancelled`,
       });
     } catch {
-      // Payment failed or expired: release the claim so the customer can try again.
-      await db
-        .prepare(
-          `UPDATE bookings
-           SET status = ?, escrow_status = 'unpaid', auto_release_at = NULL, updated_at = datetime('now')
-           WHERE id = ? AND escrow_status = 'held'`
-        )
-        .bind(booking.status, booking.id)
-        .run();
       return NextResponse.json(
-        { error: "Payment failed. No money was held. Please try again." },
+        { error: "Could not start PayPal checkout. No money was held. Please try again." },
         { status: 502 }
       );
     }
-    await db
-      .prepare(
-        `INSERT INTO payments (id, booking_id, provider_name, external_id, amount_cents, platform_fee_cents, status)
-         VALUES (?, ?, ?, ?, ?, ?, 'captured')`
-      )
-      .bind(
-        generateId("pay"),
-        booking.id,
-        capture.providerName,
-        capture.externalId,
-        booking.amount_cents,
-        booking.platform_fee_cents
-      )
-      .run();
-    await logAudit(user.id, "booking.escrow_captured", "booking", booking.id);
-    return NextResponse.json({ ok: true });
+    await logAudit(user.id, "booking.paypal_order_created", "booking", booking.id, {
+      orderId: order.orderId,
+    });
+    return NextResponse.json({ ok: true, paypalApproveUrl: order.approveUrl });
   }
 
   if (parsed.data.action === "start_work") {
@@ -219,18 +221,24 @@ export async function PATCH(
         { status: 400 }
       );
     }
-    const released = await releaseEscrowForBooking(
-      db,
-      {
-        id: booking.id,
-        provider_id: booking.provider_id,
-        provider_payout_cents: booking.provider_payout_cents,
-        amount_cents: booking.amount_cents,
-        auto_release_at: booking.auto_release_at,
-      },
-      paymentProvider,
-      user.id
-    );
+    let released: Awaited<ReturnType<typeof releaseEscrowForBooking>>;
+    try {
+      released = await releaseEscrowForBooking(
+        db,
+        {
+          id: booking.id,
+          provider_id: booking.provider_id,
+          provider_payout_cents: booking.provider_payout_cents,
+          amount_cents: booking.amount_cents,
+          auto_release_at: booking.auto_release_at,
+        },
+        paymentProvider,
+        user.id
+      );
+    } catch (err) {
+      // releaseEscrowForBooking already put the booking back into held.
+      return providerErrorResponse(err, "Escrow release failed. Escrow stays held.");
+    }
     if (!released) {
       return NextResponse.json({ error: "Escrow was already settled." }, { status: 400 });
     }
@@ -260,7 +268,12 @@ export async function PATCH(
       .bind(booking.id)
       .first<{ id: string; external_id: string }>();
     if (payment) {
-      await paymentProvider.refundEscrow({ externalPaymentId: payment.external_id });
+      try {
+        await paymentProvider.refundEscrow({ externalPaymentId: payment.external_id });
+      } catch (err) {
+        // Refund failed (or is not implemented): keep the escrow held.
+        return providerErrorResponse(err, "Refund failed. Escrow stays held.");
+      }
       await db
         .prepare("UPDATE payments SET status = 'refunded', updated_at = datetime('now') WHERE id = ?")
         .bind(payment.id)
@@ -292,7 +305,11 @@ export async function PATCH(
         .bind(booking.id)
         .first<{ id: string; external_id: string }>();
       if (payment) {
-        await paymentProvider.refundEscrow({ externalPaymentId: payment.external_id });
+        try {
+          await paymentProvider.refundEscrow({ externalPaymentId: payment.external_id });
+        } catch (err) {
+          return providerErrorResponse(err, "Refund failed. Booking stays held.");
+        }
         await db
           .prepare("UPDATE payments SET status = 'refunded', updated_at = datetime('now') WHERE id = ?")
           .bind(payment.id)

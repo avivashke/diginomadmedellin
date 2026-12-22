@@ -74,13 +74,17 @@ export function BookingActionsClient({
       const res = await fetch(`/api/bookings/${booking.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, ...extra }),
+        body: JSON.stringify({ action, locale, ...extra }),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as { error?: string; paypalApproveUrl?: string };
       if (!res.ok) {
         setError(
           res.status === 401 ? "Your session expired. Please log in again." : data.error ?? "Action failed."
         );
+        return;
+      }
+      if (data.paypalApproveUrl) {
+        window.location.href = data.paypalApproveUrl;
         return;
       }
       router.refresh();

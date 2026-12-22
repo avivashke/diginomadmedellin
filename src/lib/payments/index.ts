@@ -28,16 +28,29 @@ export function isPayPalConfigured(): boolean {
   return Boolean(getEnvVar("PAYPAL_CLIENT_ID") && getEnvVar("PAYPAL_CLIENT_SECRET"));
 }
 
+export function isPayPalSandbox(): boolean {
+  const env = (getEnvVar("PAYPAL_ENV") ?? "sandbox").toLowerCase();
+  return env !== "live" && env !== "production";
+}
+
+// Quote acceptance checkout (pay_escrow creates a real PayPal order) stays off
+// unless explicitly enabled. Production direct_quote mode never reaches it
+// because it has no PayPal keys.
+export function isQuoteCheckoutEnabled(): boolean {
+  return isPayPalConfigured() && getEnvVar("PAYPAL_QUOTE_CHECKOUT_ENABLED") === "true";
+}
+
+export function isPayPalWebhookEnabled(): boolean {
+  return isPayPalConfigured() && getEnvVar("PAYPAL_WEBHOOK_ENABLED") === "true";
+}
+
 export function isMockPaymentsMode(): boolean {
   // Mock payments are disabled in production: either real PayPal checkout or Direct Quote / WhatsApp mode.
   return false;
 }
 
 function getPayPalApiBase(): string {
-  const env = (getEnvVar("PAYPAL_ENV") ?? "sandbox").toLowerCase();
-  return env === "live" || env === "production"
-    ? "https://api-m.paypal.com"
-    : "https://api-m.sandbox.paypal.com";
+  return isPayPalSandbox() ? "https://api-m.sandbox.paypal.com" : "https://api-m.paypal.com";
 }
 
 async function getPayPalAccessToken(): Promise<string> {
@@ -82,6 +95,7 @@ export async function createPayPalOrder(input: {
       purchase_units: [
         {
           reference_id: input.bookingId,
+          custom_id: input.bookingId,
           description: input.title.slice(0, 120),
           amount: {
             currency_code: "USD",
@@ -119,13 +133,16 @@ export async function capturePayPalOrder(orderId: string): Promise<{
   status: string;
 }> {
   const token = await getPayPalAccessToken();
-  const res = await fetch(`${getPayPalApiBase()}/v2/checkout/orders/${orderId}/capture`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-  });
+  const res = await fetch(
+    `${getPayPalApiBase()}/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+    }
+  );
   if (!res.ok) {
     const errText = await res.text();
     throw new Error(`PayPal capture failed (${res.status}): ${errText}`);
@@ -141,14 +158,101 @@ export async function capturePayPalOrder(orderId: string): Promise<{
   return { captureId, status: data.status };
 }
 
+export async function refundPayPalCapture(
+  captureId: string
+): Promise<{ refundId: string; status: string }> {
+  const token = await getPayPalAccessToken();
+  const res = await fetch(
+    `${getPayPalApiBase()}/v2/payments/captures/${encodeURIComponent(captureId)}/refund`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({}),
+    }
+  );
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`PayPal refund failed (${res.status}): ${errText}`);
+  }
+  const data = (await res.json()) as { id: string; status: string };
+  return { refundId: data.id, status: data.status };
+}
+
+export type PayPalWebhookHeaders = {
+  "paypal-auth-algo": string | null;
+  "paypal-cert-url": string | null;
+  "paypal-transmission-id": string | null;
+  "paypal-transmission-sig": string | null;
+  "paypal-transmission-time": string | null;
+};
+
+/**
+ * Verify a PayPal webhook signature.
+ *
+ * Real path: calls PayPal's verify-webhook-signature API with PAYPAL_WEBHOOK_ID.
+ * Sandbox stub: PAYPAL_WEBHOOK_VERIFY_STUB=true (sandbox only) accepts a
+ * request when all five PayPal signature headers are present. It never
+ * performs a cryptographic check, so it is refused when PAYPAL_ENV is live.
+ */
+export async function verifyPayPalWebhookSignature(input: {
+  headers: PayPalWebhookHeaders;
+  event: unknown;
+}): Promise<{ valid: boolean; stub: boolean }> {
+  const required: Array<keyof PayPalWebhookHeaders> = [
+    "paypal-auth-algo",
+    "paypal-cert-url",
+    "paypal-transmission-id",
+    "paypal-transmission-sig",
+    "paypal-transmission-time",
+  ];
+
+  if (getEnvVar("PAYPAL_WEBHOOK_VERIFY_STUB") === "true") {
+    if (!isPayPalSandbox()) {
+      throw new Error("PAYPAL_WEBHOOK_VERIFY_STUB is only allowed in sandbox.");
+    }
+    const valid = required.every((name) => Boolean(input.headers[name]));
+    return { valid, stub: true };
+  }
+
+  const webhookId = getEnvVar("PAYPAL_WEBHOOK_ID");
+  if (!webhookId) {
+    throw new Error("PayPal webhook ID is not configured.");
+  }
+  const token = await getPayPalAccessToken();
+  const res = await fetch(`${getPayPalApiBase()}/v1/notifications/verify-webhook-signature`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      auth_algo: input.headers["paypal-auth-algo"],
+      cert_url: input.headers["paypal-cert-url"],
+      transmission_id: input.headers["paypal-transmission-id"],
+      transmission_sig: input.headers["paypal-transmission-sig"],
+      transmission_time: input.headers["paypal-transmission-time"],
+      webhook_id: webhookId,
+      webhook_event: input.event,
+    }),
+  });
+  if (!res.ok) {
+    return { valid: false, stub: false };
+  }
+  const data = (await res.json()) as { verification_status?: string };
+  return { valid: data.verification_status === "SUCCESS", stub: false };
+}
+
 export interface CaptureResult {
-  providerName: "mock" | "stripe_connect" | "wompi";
+  providerName: "mock" | "stripe_connect" | "wompi" | "paypal";
   externalId: string;
   mode: "direct" | "live";
 }
 
 export interface PaymentProvider {
-  readonly name: "mock" | "stripe_connect" | "wompi";
+  readonly name: "mock" | "stripe_connect" | "wompi" | "paypal";
   captureEscrow(input: {
     bookingId: string;
     amountCents: number;
@@ -182,6 +286,36 @@ class DirectPaymentTracker implements PaymentProvider {
   }
 }
 
+/**
+ * PayPal provider for escrow follow-up steps.
+ * - Refund calls PayPal Payments v2 on the saved capture id.
+ * - Provider payout is not implemented: PayPal Payouts is not enabled in the
+ *   sandbox app, so release fails loudly and leaves the escrow held.
+ */
+class PayPalPaymentProvider implements PaymentProvider {
+  readonly name = "paypal" as const;
+
+  async captureEscrow(): Promise<CaptureResult> {
+    throw new Error("PayPal capture is handled by the return callback or webhook, not captureEscrow.");
+  }
+
+  async releaseEscrow(): Promise<{ payoutExternalId: string }> {
+    throw new Error("PayPal provider payout release is not implemented.");
+  }
+
+  async refundEscrow(input: { externalPaymentId: string }): Promise<{ refundExternalId: string }> {
+    if (!input.externalPaymentId.startsWith("paypal_")) {
+      throw new Error("PayPal refund needs a PayPal capture id.");
+    }
+    const captureId = input.externalPaymentId.slice("paypal_".length);
+    const refund = await refundPayPalCapture(captureId);
+    return { refundExternalId: `paypal_${refund.refundId}` };
+  }
+}
+
 export function getPaymentProvider(): PaymentProvider {
-  return new DirectPaymentTracker();
+  // With PayPal keys set, escrow follow-up steps must use PayPal, never the mock
+  // tracker. Direct_quote mode (no keys) keeps the old tracker, and pay_escrow
+  // is refused there before any capture happens.
+  return isPayPalConfigured() ? new PayPalPaymentProvider() : new DirectPaymentTracker();
 }
