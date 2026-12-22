@@ -19,6 +19,7 @@ export async function GET() {
       categories: cat?.c ?? 0,
       bundles: bnd?.c ?? 0,
       paymentsMode: isPayPalConfigured() ? "paypal" : "direct_quote",
+      paypalConfigured: isPayPalConfigured(),
     });
   } catch (err) {
     return NextResponse.json(

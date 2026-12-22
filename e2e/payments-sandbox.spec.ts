@@ -12,8 +12,9 @@ test.describe("Payment mode wiring (local)", () => {
     test.skip(ESCROW_MODE, DIRECT_QUOTE_ONLY);
     const res = await request.get("/api/health");
     expect(res.ok()).toBeTruthy();
-    const body = (await res.json()) as { paymentsMode?: string };
+    const body = (await res.json()) as { paymentsMode?: string; paypalConfigured?: boolean };
     expect(body.paymentsMode).toBe("direct_quote");
+    expect(body.paypalConfigured).toBe(false);
   });
 
   test("sandbox-mocked: health reports paypal when local sandbox keys are set", async ({
@@ -22,7 +23,8 @@ test.describe("Payment mode wiring (local)", () => {
     test.skip(!ESCROW_MODE, ESCROW_SANDBOX_ONLY);
     const res = await request.get("/api/health");
     expect(res.ok()).toBeTruthy();
-    const body = (await res.json()) as { paymentsMode?: string };
+    const body = (await res.json()) as { paymentsMode?: string; paypalConfigured?: boolean };
     expect(body.paymentsMode).toBe("paypal");
+    expect(body.paypalConfigured).toBe(true);
   });
 });

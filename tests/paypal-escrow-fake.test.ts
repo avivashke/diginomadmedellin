@@ -14,6 +14,8 @@ type BookingRow = {
   amount_cents: number;
   platform_fee_cents: number;
   auto_release_at: string | null;
+  paypal_order_id?: string | null;
+  paypal_capture_id?: string | null;
 };
 
 type PaymentRow = {
@@ -52,6 +54,18 @@ class FakeDb {
         throw new Error(`Unhandled .first(): ${sql}`);
       },
       async run() {
+        if (sql.includes("UPDATE bookings") && sql.includes("SET paypal_order_id = ?")) {
+          const [orderId, id] = stmt.params as [string, string];
+          const b = self.bookings.find((x) => x.id === id);
+          if (b) b.paypal_order_id = orderId;
+          return { meta: { changes: b ? 1 : 0 } };
+        }
+        if (sql.includes("UPDATE bookings") && sql.includes("SET paypal_capture_id = ?")) {
+          const [captureId, id] = stmt.params as [string, string];
+          const b = self.bookings.find((x) => x.id === id);
+          if (b) b.paypal_capture_id = captureId;
+          return { meta: { changes: b ? 1 : 0 } };
+        }
         if (sql.includes("UPDATE bookings") && sql.includes("SET status = 'confirmed', escrow_status = 'held'")) {
           const [autoReleaseAt, id] = stmt.params as [string, string];
           const b = self.bookings.find((x) => x.id === id);
@@ -187,6 +201,8 @@ function seedQuotedBooking(escrow: "unpaid" | "held" = "unpaid") {
     amount_cents: 12500,
     platform_fee_cents: 1500,
     auto_release_at: null,
+    paypal_order_id: null,
+    paypal_capture_id: null,
   });
   hoisted.db = db;
   return db;
@@ -237,6 +253,7 @@ describe("Escrow checkout with a fake PayPal sandbox (no network)", () => {
     );
     // The booking stays unpaid until the return callback captures the order.
     expect(db.bookings[0].escrow_status).toBe("unpaid");
+    expect(db.bookings[0].paypal_order_id).toBe("ORDER-FAKE-1");
     expect(db.payments).toHaveLength(0);
 
     const callback = await returnRequest("bk_fake_1");
@@ -244,6 +261,8 @@ describe("Escrow checkout with a fake PayPal sandbox (no network)", () => {
     expect(callback.headers.get("location")).toBe(`${ORIGIN}/en/bookings/bk_fake_1?paid=1`);
     expect(db.bookings[0].status).toBe("confirmed");
     expect(db.bookings[0].escrow_status).toBe("held");
+    expect(db.bookings[0].paypal_order_id).toBe("ORDER-FAKE-1");
+    expect(db.bookings[0].paypal_capture_id).toBe("CAP-FAKE-1");
     expect(db.payments).toHaveLength(1);
     expect(db.payments[0].provider_name).toBe("paypal");
     expect(db.payments[0].external_id).toBe("paypal_CAP-FAKE-1");
@@ -272,6 +291,26 @@ describe("Escrow checkout with a fake PayPal sandbox (no network)", () => {
     expect(db.payments).toHaveLength(0);
     expect(HOSTS.every((h) => h === "api-m.sandbox.paypal.com")).toBe(true);
     expect(sandbox.calls.some((u) => u.includes("api-m.paypal.com"))).toBe(false);
+  });
+
+  it("return with an order token that is not the saved order is refused before capture", async () => {
+    const sandbox = installFakeSandbox();
+    const db = hoisted.db;
+
+    const pay = await payRequest("bk_fake_1");
+    expect(pay.status).toBe(200);
+    // Simulate a stale or foreign token: the saved order id does not match.
+    db.bookings[0].paypal_order_id = "ORDER-OTHER";
+
+    const callback = await returnRequest("bk_fake_1");
+    expect(callback.status).toBe(307);
+    expect(callback.headers.get("location")).toBe(
+      `${ORIGIN}/en/bookings/bk_fake_1?payment=mismatch`
+    );
+    expect(sandbox.calls.some((u) => u.includes("/capture"))).toBe(false);
+    expect(db.bookings[0].escrow_status).toBe("unpaid");
+    expect(db.bookings[0].paypal_capture_id).toBeNull();
+    expect(db.payments).toHaveLength(0);
   });
 
   it("sandbox off (no keys): pay_escrow is refused with 400 and makes zero requests", async () => {

@@ -43,6 +43,7 @@ export async function GET(request: Request) {
         escrow_status: string;
         amount_cents: number;
         platform_fee_cents: number;
+        paypal_order_id: string | null;
       }>();
 
     if (!booking) {
@@ -60,6 +61,14 @@ export async function GET(request: Request) {
     if (booking.status === "cancelled" || booking.status === "completed") {
       return NextResponse.redirect(
         new URL(`/${locale}/bookings/${booking.id}?payment=unavailable`, url.origin)
+      );
+    }
+
+    // The returned order must be the order saved for this booking (QuietFold
+    // pattern). A stale or foreign order token is refused before any capture.
+    if (booking.paypal_order_id && booking.paypal_order_id !== orderId) {
+      return NextResponse.redirect(
+        new URL(`/${locale}/bookings/${booking.id}?payment=mismatch`, url.origin)
       );
     }
 
@@ -126,6 +135,11 @@ export async function GET(request: Request) {
         booking.amount_cents,
         booking.platform_fee_cents
       )
+      .run();
+
+    await db
+      .prepare("UPDATE bookings SET paypal_capture_id = ?, updated_at = datetime('now') WHERE id = ?")
+      .bind(capture.captureId, booking.id)
       .run();
 
     await logAudit(booking.customer_id, "payment.paypal_captured", "booking", booking.id, {

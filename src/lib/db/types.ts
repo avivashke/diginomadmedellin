@@ -147,6 +147,8 @@ export interface BookingRow {
   escrow_status: EscrowStatus;
   auto_release_at: string | null;
   completed_at: string | null;
+  paypal_order_id: string | null;
+  paypal_capture_id: string | null;
   created_at: string;
   updated_at: string;
 }

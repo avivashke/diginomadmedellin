@@ -187,6 +187,11 @@ export async function PATCH(
         { status: 502 }
       );
     }
+    // Save the order id so the return callback can check the returned order.
+    await db
+      .prepare("UPDATE bookings SET paypal_order_id = ?, updated_at = datetime('now') WHERE id = ?")
+      .bind(order.orderId, booking.id)
+      .run();
     await logAudit(user.id, "booking.paypal_order_created", "booking", booking.id, {
       orderId: order.orderId,
     });

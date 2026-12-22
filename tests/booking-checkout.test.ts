@@ -22,6 +22,8 @@ type Booking = {
   escrow_status: string;
   auto_release_at: string | null;
   completed_at: string | null;
+  paypal_order_id?: string | null;
+  paypal_capture_id?: string | null;
 };
 
 type Payment = {
@@ -345,6 +347,18 @@ class FakeD1 {
           return { meta: { changes: pay ? 1 : 0 } };
         }
         if (sql.includes("UPDATE bookings")) {
+          if (sql.includes("SET paypal_order_id = ?")) {
+            const [orderId, id] = p as [string, string];
+            const b = self.bookings.find((x) => x.id === id);
+            if (b) b.paypal_order_id = orderId;
+            return { meta: { changes: b ? 1 : 0 } };
+          }
+          if (sql.includes("SET paypal_capture_id = ?")) {
+            const [captureId, id] = p as [string, string];
+            const b = self.bookings.find((x) => x.id === id);
+            if (b) b.paypal_capture_id = captureId;
+            return { meta: { changes: b ? 1 : 0 } };
+          }
           if (sql.includes("SET status = 'confirmed', escrow_status = 'held'")) {
             const [autoReleaseAt, id] = p as [string, string];
             const b = self.bookings.find((x) => x.id === id);
@@ -584,7 +598,10 @@ async function payQuoteBooking(bookingId: string) {
   expect(pay.status).toBe(200);
   const data = (await pay.json()) as { paypalApproveUrl?: string };
   expect(data.paypalApproveUrl).toBeTruthy();
-  const callback = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
+  // The saved order is the one created by the pay_escrow call just above.
+  const callback = await paypalRequest(
+    `token=order_${state.createOrderCalls}&bookingId=${bookingId}&locale=en`
+  );
   expect(callback.status).toBe(307);
   return callback;
 }
@@ -636,6 +653,7 @@ describe("Booking checkout and escrow state machine", () => {
     expect(state.createOrderCalls).toBe(1);
     expect(state.db.payments).toHaveLength(0);
     expect(state.db.bookings.find((b) => b.id === bookingId)!.escrow_status).toBe("unpaid");
+    expect(state.db.bookings.find((b) => b.id === bookingId)!.paypal_order_id).toBe("order_1");
 
     const callback = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
     expect(callback.status).toBe(307);
@@ -646,6 +664,8 @@ describe("Booking checkout and escrow state machine", () => {
     expect(booking.status).toBe("confirmed");
     expect(booking.escrow_status).toBe("held");
     expect(booking.auto_release_at).toBeTruthy();
+    expect(booking.paypal_order_id).toBe("order_1");
+    expect(booking.paypal_capture_id).toBe("cap_1");
     expect(state.db.payments).toHaveLength(1);
     expect(state.db.payments[0].status).toBe("captured");
     expect(state.db.payments[0].provider_name).toBe("paypal");
@@ -694,8 +714,10 @@ describe("Booking checkout and escrow state machine", () => {
     expect(state.capturePayPalCalls).toBe(0);
     expect(state.db.payments).toHaveLength(0);
 
+    // Only the newest saved order (order_2) can be captured. The stale order_1 token is refused.
     const cb1 = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
-    expect(cb1.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?paid=1`);
+    expect(cb1.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?payment=mismatch`);
+    expect(state.capturePayPalCalls).toBe(0);
     const cb2 = await paypalRequest(`token=order_2&bookingId=${bookingId}&locale=en`);
     expect(cb2.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?paid=1`);
     expect(state.capturePayPalCalls).toBe(1);
@@ -757,6 +779,8 @@ describe("Booking checkout and escrow state machine", () => {
     expect(booking.escrow_status).toBe("unpaid");
     expect(booking.auto_release_at).toBeNull();
 
+    // The buyer clicks Pay again, which saves a new order (order_2).
+    expect((await patchBookingRequest(bookingId, { action: "pay_escrow", locale: "en" })).status).toBe(200);
     state.capturePayPalImpl = async () => ({ captureId: "cap_2", status: "COMPLETED" });
     const retry = await paypalRequest(`token=order_2&bookingId=${bookingId}&locale=en`);
     expect(retry.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?paid=1`);
@@ -1053,14 +1077,16 @@ describe("PayPal checkout return callback", () => {
     expect(state.db.bookings[0].escrow_status).toBe("unpaid");
     expect(state.db.payments).toHaveLength(0);
 
-    // A non-COMPLETED capture status is treated as a failure too.
+    // Retry with the saved order: a non-COMPLETED capture status is treated as a failure too.
     state.capturePayPalImpl = async () => ({ captureId: "cap_2", status: "PENDING" });
-    const pending = await paypalRequest(`token=order_2&bookingId=${bookingId}&locale=en`);
+    const pending = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
     expect(pending.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?payment=failed`);
     expect(state.db.bookings[0].escrow_status).toBe("unpaid");
 
+    // Pay again to save a new order (order_2), then the capture succeeds.
+    expect((await patchBookingRequest(bookingId, { action: "pay_escrow", locale: "en" })).status).toBe(200);
     state.capturePayPalImpl = async () => ({ captureId: "cap_3", status: "COMPLETED" });
-    const ok = await paypalRequest(`token=order_3&bookingId=${bookingId}&locale=en`);
+    const ok = await paypalRequest(`token=order_2&bookingId=${bookingId}&locale=en`);
     expect(ok.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?paid=1`);
     expect(state.db.bookings[0].escrow_status).toBe("held");
     expect(state.db.payments).toHaveLength(1);
@@ -1127,6 +1153,22 @@ describe("PayPal checkout return callback", () => {
     expect(wrongOrder.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?payment=mismatch`);
     expect(state.db.payments).toHaveLength(0);
     expect(state.db.bookings[0].escrow_status).toBe("unpaid");
+  });
+
+  it("refuses a return whose order token is not the saved order", async () => {
+    const bookingId = await createPaypalBooking(); // saves order_1
+    const pay = await patchBookingRequest(bookingId, { action: "pay_escrow", locale: "en" });
+    expect(pay.status).toBe(200); // saves order_2
+    const stale = await paypalRequest(`token=order_1&bookingId=${bookingId}&locale=en`);
+    expect(stale.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?payment=mismatch`);
+    expect(state.capturePayPalCalls).toBe(0);
+    expect(state.db.bookings[0].escrow_status).toBe("unpaid");
+    expect(state.db.payments).toHaveLength(0);
+
+    const ok = await paypalRequest(`token=order_2&bookingId=${bookingId}&locale=en`);
+    expect(ok.headers.get("location")).toBe(`${ORIGIN}/en/bookings/${bookingId}?paid=1`);
+    expect(state.db.bookings[0].paypal_order_id).toBe("order_2");
+    expect(state.db.bookings[0].paypal_capture_id).toBe("cap_1");
   });
 
   it("requires login and sanitizes the locale to stop open redirects", async () => {

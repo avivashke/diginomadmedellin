@@ -148,6 +148,11 @@ export async function POST(request: Request) {
       returnUrl: `${baseUrl}/api/payments/paypal?bookingId=${bookingId}&locale=${parsed.data.locale}`,
       cancelUrl: `${baseUrl}/${parsed.data.locale}/bookings/${bookingId}?payment=cancelled`,
     });
+    // Save the order id so the return callback can check the returned order.
+    await db
+      .prepare("UPDATE bookings SET paypal_order_id = ?, updated_at = datetime('now') WHERE id = ?")
+      .bind(order.orderId, bookingId)
+      .run();
     return NextResponse.json({ ok: true, bookingId, paypalApproveUrl: order.approveUrl });
   }
 

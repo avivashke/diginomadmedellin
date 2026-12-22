@@ -139,6 +139,7 @@ const SCHEMA_STATEMENTS = [
     platform_fee_cents INTEGER NOT NULL DEFAULT 0, provider_payout_cents INTEGER NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'requested', escrow_status TEXT NOT NULL DEFAULT 'unpaid',
     auto_release_at TEXT, completed_at TEXT,
+    paypal_order_id TEXT, paypal_capture_id TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
   `CREATE TABLE IF NOT EXISTS messages (
