@@ -376,3 +376,37 @@ export function getPaymentProvider(): PaymentProvider {
   // is refused there before any capture happens.
   return isPayPalConfigured() ? new PayPalPaymentProvider() : new DirectPaymentTracker();
 }
+
+export function extractBookingIdFromCaptureResource(resource: Record<string, unknown>): string | null {
+  if (typeof resource.custom_id === "string" && resource.custom_id) return resource.custom_id;
+  const purchaseUnits = resource.purchase_units;
+  if (Array.isArray(purchaseUnits)) {
+    const first = purchaseUnits[0] as Record<string, unknown> | undefined;
+    if (first && typeof first.reference_id === "string" && first.reference_id) {
+      return first.reference_id;
+    }
+    if (first && typeof first.custom_id === "string" && first.custom_id) {
+      return first.custom_id;
+    }
+  }
+  return null;
+}
+
+export function extractCaptureAmount(resource: Record<string, unknown>): {
+  currencyCode: string | null;
+  value: string | null;
+} {
+  const direct = resource.amount as Record<string, unknown> | undefined;
+  if (direct && typeof direct.currency_code === "string" && typeof direct.value === "string") {
+    return { currencyCode: direct.currency_code, value: direct.value };
+  }
+  const purchaseUnits = resource.purchase_units;
+  if (Array.isArray(purchaseUnits)) {
+    const first = purchaseUnits[0] as Record<string, unknown> | undefined;
+    const nested = first?.amount as Record<string, unknown> | undefined;
+    if (nested && typeof nested.currency_code === "string" && typeof nested.value === "string") {
+      return { currencyCode: nested.currency_code, value: nested.value };
+    }
+  }
+  return { currencyCode: null, value: null };
+}

@@ -127,11 +127,11 @@ import {
   getPaymentProvider,
   refundPayPalCapture,
   verifyPayPalWebhookSignature,
+  extractBookingIdFromCaptureResource,
+  extractCaptureAmount,
   type PayPalWebhookHeaders,
 } from "@/lib/payments";
 import {
-  extractBookingIdFromCaptureResource,
-  extractCaptureAmount,
   POST as paypalWebhook,
 } from "@/app/api/webhooks/paypal/route";
 
