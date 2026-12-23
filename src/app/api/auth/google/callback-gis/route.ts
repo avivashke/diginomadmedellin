@@ -8,6 +8,22 @@ import type { ProfileRow } from "@/lib/db/types";
 
 export const runtime = "edge";
 
+interface GoogleIdTokenPayload {
+  sub: string;
+  email: string;
+  email_verified: boolean;
+  name?: string;
+  picture?: string;
+  iss: string;
+  aud: string;
+  exp: number;
+}
+
+interface JwkKey {
+  kid: string;
+  [key: string]: unknown;
+}
+
 /**
  * Verify a Google ID token using Google's JWK public keys (edge-runtime compatible).
  * Returns the decoded payload if valid, null otherwise.
@@ -15,36 +31,28 @@ export const runtime = "edge";
 async function verifyGoogleIdToken(
   idToken: string,
   clientId: string
-): Promise<{
-  sub: string;
-  email: string;
-  email_verified: boolean;
-  name?: string;
-  picture?: string;
-} | null> {
+): Promise<GoogleIdTokenPayload | null> {
   const parts = idToken.split(".");
   if (parts.length !== 3) return null;
 
   const [headerB64, payloadB64, signatureB64] = parts;
 
-  // Decode payload
-  const decodeB64Url = (s: string) => {
+  const decodeB64Url = (s: string): Record<string, unknown> => {
     const padded = s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (s.length % 4)) % 4);
-    return JSON.parse(atob(padded));
+    return JSON.parse(atob(padded)) as Record<string, unknown>;
   };
 
-  let payload: any;
-  let header: any;
+  let payload: GoogleIdTokenPayload;
+  let header: { kid?: string };
   try {
-    header = decodeB64Url(headerB64);
-    payload = decodeB64Url(payloadB64);
+    header = decodeB64Url(headerB64) as { kid?: string };
+    payload = decodeB64Url(payloadB64) as unknown as GoogleIdTokenPayload;
   } catch {
     return null;
   }
 
   // Verify iss
-  const iss = payload.iss;
-  if (iss !== "accounts.google.com" && iss !== "https://accounts.google.com") {
+  if (payload.iss !== "accounts.google.com" && payload.iss !== "https://accounts.google.com") {
     return null;
   }
 
@@ -61,14 +69,31 @@ async function verifyGoogleIdToken(
   // Fetch Google's JWKs
   const jwksRes = await fetch("https://www.googleapis.com/oauth2/v3/certs");
   if (!jwksRes.ok) return null;
-  const jwks = (await jwksRes.json()) as { keys: any[] };
+  const jwks = (await jwksRes.json()) as { keys: JwkKey[] };
 
   const key = jwks.keys.find((k) => k.kid === header.kid);
   if (!key) return null;
 
   // Import the JWK and verify signature
   try {
-    const cryptoKey = await crypto.subtle.importKey(
+    // Use any to bypass TypeScript's incomplete Web Crypto type definitions
+    const subtle = crypto.subtle as unknown as {
+      importKey: (
+        format: string,
+        keyData: unknown,
+        algorithm: unknown,
+        extractable: boolean,
+        keyUsages: string[]
+      ) => Promise<CryptoKey>;
+      verify: (
+        algorithm: string,
+        key: CryptoKey,
+        signature: BufferSource,
+        data: BufferSource
+      ) => Promise<boolean>;
+    };
+
+    const cryptoKey = await subtle.importKey(
       "jwk",
       key,
       { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
@@ -83,17 +108,11 @@ async function verifyGoogleIdToken(
     );
 
     const data = new TextEncoder().encode(`${headerB64}.${payloadB64}`);
-    const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", cryptoKey, sigBytes, data);
+    const valid = await subtle.verify("RSASSA-PKCS1-v1_5", cryptoKey, sigBytes, data);
 
     if (!valid) return null;
 
-    return {
-      sub: payload.sub,
-      email: payload.email,
-      email_verified: payload.email_verified === true,
-      name: payload.name,
-      picture: payload.picture,
-    };
+    return payload;
   } catch {
     return null;
   }
@@ -103,7 +122,7 @@ async function verifyGoogleIdToken(
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { credential } = body;
+    const { credential } = body as { credential?: string };
 
     if (typeof credential !== "string" || credential.length === 0) {
       return NextResponse.json(
@@ -183,10 +202,11 @@ export async function POST(request: Request) {
       role: profile.role,
       redirectTo: roleHomePath(profile.role, "en"),
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("GIS callback error:", err);
+    const message = err instanceof Error ? err.message : "Unknown error";
     return NextResponse.json(
-      { error: "Google sign-in failed", details: err.message },
+      { error: "Google sign-in failed", details: message },
       { status: 500 }
     );
   }

@@ -17,6 +17,16 @@ interface NavbarProps {
   } | null;
 }
 
+interface GoogleCredentialResponse {
+  credential: string;
+}
+
+interface GisLoginResult {
+  ok: boolean;
+  redirectTo?: string;
+  error?: string;
+}
+
 export function Navbar({ locale, dict, user }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -67,14 +77,14 @@ export function Navbar({ locale, dict, user }: NavbarProps) {
   // Handle credential response from GIS
   useEffect(() => {
     if (user) return;
-    (window as any).handleCredentialResponse = async (response: any) => {
+    (window as unknown as { handleCredentialResponse: (response: GoogleCredentialResponse) => void }).handleCredentialResponse = async (response: GoogleCredentialResponse) => {
       try {
         const res = await fetch("/api/auth/google/callback-gis", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ credential: response.credential }),
         });
-        const data = await res.json();
+        const data = (await res.json()) as GisLoginResult;
         if (data.ok && data.redirectTo) {
           router.push(data.redirectTo);
           router.refresh();
