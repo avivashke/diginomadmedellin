@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Globe, Menu, ShieldCheck, X, LogOut } from "lucide-react";
@@ -51,6 +51,42 @@ export function Navbar({ locale, dict, user }: NavbarProps) {
       : user?.role === "provider"
         ? dict.nav.providerPortal
         : dict.nav.dashboard;
+
+  // Load Google Identity Services SDK
+  useEffect(() => {
+    if (user) return;
+    if (document.getElementById("gis-sdk")) return;
+    const script = document.createElement("script");
+    script.id = "gis-sdk";
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    document.head.appendChild(script);
+  }, [user]);
+
+  // Handle credential response from GIS
+  useEffect(() => {
+    if (user) return;
+    (window as any).handleCredentialResponse = async (response: any) => {
+      try {
+        const res = await fetch("/api/auth/google/callback-gis", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ credential: response.credential }),
+        });
+        const data = await res.json();
+        if (data.ok && data.redirectTo) {
+          router.push(data.redirectTo);
+          router.refresh();
+        } else {
+          console.error("GIS login failed:", data.error);
+          alert("Google sign-in failed: " + (data.error || "Unknown error"));
+        }
+      } catch (err) {
+        console.error("GIS callback error:", err);
+      }
+    };
+  }, [user, router]);
 
   return (
     <header className="sticky top-0 z-40 border-b border-sand-300/80 bg-sand-50/90 backdrop-blur-md">
@@ -141,6 +177,15 @@ export function Navbar({ locale, dict, user }: NavbarProps) {
               >
                 {dict.nav.signup}
               </Link>
+              <div className="flex items-center gap-2">
+                <div
+                  id="g_id_onload"
+                  data-client_id="482534569015-kms69qhigian06tabpn1bdrq0ij6a0j6.apps.googleusercontent.com"
+                  data-callback="handleCredentialResponse"
+                  data-auto_prompt="false"
+                ></div>
+                <div className="g_id_signin" data-type="standard" data-size="large" data-theme="outline" data-text="signin_with" data-shape="rectangular" data-logo_alignment="left"></div>
+              </div>
             </>
           )}
         </div>
