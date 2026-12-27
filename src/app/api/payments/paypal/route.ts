@@ -7,10 +7,10 @@ import { generateId } from "@/lib/utils";
 
 export const runtime = "edge";
 
-type SafeLocale = "en" | "es" | "he";
+type SafeLocale = "en" | "es" | "he" | "ru";
 
 function safeLocale(value: string | null): SafeLocale {
-  return value === "en" || value === "es" || value === "he" ? value : "en";
+  return value === "en" || value === "es" || value === "he" || value === "ru" ? value : "en";
 }
 
 // PayPal Checkout return callback: captures approved order and marks booking escrow as held

@@ -38,7 +38,7 @@ export async function generateMetadata({
 }
 
 const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
+  subsets: ["latin", "cyrillic-ext"],
   variable: "--font-sans",
   display: "swap",
 });

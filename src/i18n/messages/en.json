@@ -26,7 +26,7 @@
     "statProviders": "Verified Pros",
     "statCategories": "Core Categories",
     "statEscrow": "Escrow Protected",
-    "statLanguages": "EN · ES · HE"
+    "statLanguages": "EN · ES · HE · RU"
   },
   "home": {
     "categoriesTitle": "Popular Service Categories",
@@ -34,7 +34,7 @@
     "viewAll": "View all providers",
     "howTitle": "How ColomBase Works",
     "step1Title": "1. Browse Vetted Pros",
-    "step1Desc": "Compare verified Medellín providers by language, neighborhood, transparent pricing, and real reviews.",
+    "step1Desc": "Compare verified Medellín providers by language, neighborhood, and transparent pricing.",
     "step2Title": "2. Book with Escrow Protection",
     "step2Desc": "Request a custom quote or book a fixed-price service. Your payment is held safely in escrow until delivery.",
     "step3Title": "3. Confirm & Review",
@@ -48,8 +48,8 @@
     "trust2Desc": "No gringo pricing. Clear USD pricing upfront with a flat 12% platform fee.",
     "trust3Title": "Escrow-Style Payment Safety",
     "trust3Desc": "Funds are captured at booking and only released when you confirm completion (or after the 14-day window).",
-    "trust4Title": "English, Spanish & Hebrew",
-    "trust4Desc": "Filter providers who speak your language and use our platform in EN, ES, or HE.",
+    "trust4Title": "English, Spanish, Hebrew & Russian",
+    "trust4Desc": "Filter providers who speak your language and use our platform in EN, ES, HE, or RU.",
     "faqTitle": "Frequently Asked Questions",
     "faq1Q": "How are providers verified?",
     "faq1A": "Our team reviews each provider's Colombian ID (Cédula), professional licenses (such as bar registration for lawyers or contador tarjeta profesional), and local references before approving their profile.",
@@ -58,7 +58,14 @@
     "faq3Q": "Can I book services in other Colombian cities?",
     "faq3A": "We launched in Medellín (El Poblado, Laureles, Envigado, Belén, Sabaneta, Centro) and our platform is architected to expand next to Bogotá, Cartagena, and Cali.",
     "faq4Q": "What if I want to join as a local provider?",
-    "faq4A": "Sign up as a Service Provider, complete the 3-step onboarding wizard with your ID and credentials, and our team will review your application within 48 hours."
+    "faq4A": "Sign up as a Service Provider, complete the 3-step onboarding wizard with your ID and credentials, and our team will review your application within 48 hours.",
+    "featuredTitle": "Featured Providers in Medellín",
+    "featuredSubtitle": "Identity-checked profiles, transparent upfront USD pricing, and escrow-protected booking.",
+    "aeoProviders": "Providers",
+    "aeoCategories": "Categories",
+    "aeoFee": "Platform fee",
+    "aeoPayout": "Payout release",
+    "bundlesBadge": "Concierge Packages"
   },
   "search": {
     "title": "Verified Providers in Medellín",
@@ -112,5 +119,23 @@
     "terms": "Terms of Service (Draft)",
     "privacy": "Privacy Policy (Draft)",
     "rights": "All rights reserved. Powered by Cloudflare Pages & D1."
+  },
+  "city": {
+    "providersLabel": "Verified providers",
+    "neighborhoodsLabel": "Neighborhoods covered",
+    "languagesLabel": "Languages available",
+    "bookHeading": "What verified services can you book in {city}?",
+    "bookBody": "On ColomBase you can compare {providers} verified providers across {neighborhoods} neighborhoods in {city}, see fixed USD prices and send a booking request.",
+    "popularHeading": "Popular services in {city}",
+    "expandingTitle": "Expanding Across Colombia",
+    "liveLabel": "Live",
+    "soonLabel": "Coming Soon",
+    "comingSoonTitle": "ColomBase is coming to {city} soon",
+    "comingSoonBody": "We are building our verified provider network in {city}. Today we operate in Medellín — browse verified providers there, or check back soon.",
+    "comingSoonCta": "Browse Medellín providers"
+  },
+  "bundles": {
+    "badge": "Fixed-Price Relocation Concierge",
+    "escrowNote": "100% Escrow Protected · Managed by ColomBase Medellín"
   }
 }

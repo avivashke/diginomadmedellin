@@ -33,6 +33,8 @@ export function Navbar({ locale, dict, user }: NavbarProps) {
   const [open, setOpen] = useState(false);
 
   const switchLocale = (target: Locale) => {
+    // Persist the choice for a year; middleware uses it on the next bare visit.
+    document.cookie = `cb_lang=${target}; path=/; max-age=31536000; SameSite=Lax`;
     const parts = pathname.split("/").filter(Boolean);
     if (parts.length > 0 && (LOCALES as readonly string[]).includes(parts[0])) {
       parts[0] = target;
@@ -145,7 +147,7 @@ export function Navbar({ locale, dict, user }: NavbarProps) {
                     : "text-ink-700 hover:bg-sand-100"
                 }`}
               >
-                {loc.toUpperCase()}
+                {LOCALE_LABELS[loc]}
               </button>
             ))}
           </div>

@@ -13,7 +13,7 @@ export function SettingsForm({
   initial: {
     fullName: string;
     email: string;
-    preferredLanguage: "en" | "es" | "he";
+    preferredLanguage: "en" | "es" | "he" | "ru";
     phone: string;
     role: string;
   };
@@ -81,11 +81,12 @@ export function SettingsForm({
               <label className="mb-1 block text-xs font-semibold text-ink-700">Preferred Language</label>
               <Select
                 value={preferredLanguage}
-                onChange={(e) => setPreferredLanguage(e.target.value as "en" | "es" | "he")}
+                onChange={(e) => setPreferredLanguage(e.target.value as "en" | "es" | "he" | "ru")}
               >
                 <option value="en">English</option>
                 <option value="es">Español</option>
                 <option value="he">עברית (Hebrew)</option>
+                <option value="ru">Русский (Russian)</option>
               </Select>
             </div>
             <div>

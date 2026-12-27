@@ -69,7 +69,7 @@ const patchSchema = z.object({
     "cancel",
   ]),
   quotedAmountUsd: z.number().min(5).max(50000).optional(),
-  locale: z.enum(["en", "es", "he"]).optional().default("en"),
+  locale: z.enum(["en", "es", "he", "ru"]).optional().default("en"),
 });
 
 function providerErrorResponse(err: unknown, fallback: string): NextResponse {

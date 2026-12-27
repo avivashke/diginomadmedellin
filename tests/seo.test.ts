@@ -39,8 +39,8 @@ const BASE = siteUrl();
 const PRIVATE_PATH = /\/(dashboard|provider|admin|settings|bookings|auth|api)(\/|$)/;
 
 describe("SEO metadata, canonical and hreflang", () => {
-  it("emits canonical, hreflang en/es/he/x-default and OG locale alternates per page", () => {
-    for (const locale of ["en", "es", "he"] as const) {
+  it("emits canonical, hreflang en/es/he/ru/x-default and OG locale alternates per page", () => {
+    for (const locale of ["en", "es", "he", "ru"] as const) {
       const meta = pageMetadata({
         locale,
         path: "/providers/colombian-passport-visas",
@@ -49,14 +49,14 @@ describe("SEO metadata, canonical and hreflang", () => {
       });
       expect(meta.alternates?.canonical).toBe(`${BASE}/${locale}/providers/colombian-passport-visas`);
       const languages = (meta.alternates?.languages ?? {}) as Record<string, string>;
-      expect(Object.keys(languages).sort()).toEqual(["en", "es", "he", "x-default"]);
+      expect(Object.keys(languages).sort()).toEqual(["en", "es", "he", "ru", "x-default"]);
       expect(languages["x-default"]).toBe(`${BASE}/en/providers/colombian-passport-visas`);
       expect(languages[locale]).toBe(meta.alternates?.canonical);
 
       const og = meta.openGraph as { url?: string; locale?: string; alternateLocale?: string[]; images?: unknown[] };
       expect(og.url).toBe(meta.alternates?.canonical);
       expect(og.images?.length).toBe(1);
-      expect(og.alternateLocale?.length).toBe(2);
+      expect(og.alternateLocale?.length).toBe(3);
       expect(og.alternateLocale).not.toContain(og.locale);
       expect(meta.twitter).toMatchObject({ card: "summary_large_image" });
     }
@@ -134,7 +134,7 @@ describe("Sitemap and robots", () => {
       expect(entry.url.startsWith(`${BASE}/`)).toBe(true);
       expect(entry.lastModified).toBeUndefined();
       const languages = entry.alternates?.languages ?? {};
-      expect(Object.keys(languages).sort()).toEqual(["en", "es", "he", "x-default"]);
+      expect(Object.keys(languages).sort()).toEqual(["en", "es", "he", "ru", "x-default"]);
       const path = entry.url.slice(`${BASE}/xx`.length);
       for (const locale of LOCALES) {
         expect(languages[locale]).toBe(`${BASE}/${locale}${path}`);
@@ -353,7 +353,7 @@ describe("JSON-LD builders", () => {
     const ids = LOCALES.map((locale) => (websiteJsonLd(locale) as { "@id": string })["@id"]);
     expect(new Set(ids).size).toBe(LOCALES.length);
     for (const id of ids) {
-      expect(id).toMatch(new RegExp(`^${BASE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/#website-(en|es|he)$`));
+      expect(id).toMatch(new RegExp(`^${BASE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/#website-(en|es|he|ru)$`));
     }
   });
 

@@ -16,7 +16,7 @@ export interface ProfileRow {
   password_hash: string;
   role: UserRole;
   full_name: string;
-  preferred_language: "en" | "es" | "he";
+  preferred_language: "en" | "es" | "he" | "ru";
   phone: string | null;
   email_verified: number;
   deleted_at: string | null;
@@ -45,7 +45,11 @@ export interface CategoryRow {
   name_en: string;
   name_es: string;
   name_he: string;
+  name_ru: string;
   description_en: string;
+  description_es: string;
+  description_he: string;
+  description_ru: string;
   icon: string;
   sort_order: number;
   active: number;
@@ -81,6 +85,7 @@ export interface ProviderWithJoins extends ProviderRow {
   category_name_en: string;
   category_name_es: string;
   category_name_he: string;
+  category_name_ru: string;
   city_name: string;
   city_slug: string;
   neighborhood_name: string;
@@ -106,9 +111,11 @@ export interface BundleRow {
   title_en: string;
   title_es: string;
   title_he: string;
+  title_ru: string;
   description_en: string;
   description_es: string;
   description_he: string;
+  description_ru: string;
   city_id: string;
   price_cents: number;
   active: number;
@@ -122,6 +129,7 @@ export interface BundleItemRow {
   label_en: string;
   label_es: string;
   label_he: string;
+  label_ru: string;
   sort_order: number;
 }
 

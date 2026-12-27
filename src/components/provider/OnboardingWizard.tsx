@@ -24,7 +24,7 @@ export function OnboardingWizard({
   const [bio, setBio] = useState("");
   const [categoryId, setCategoryId] = useState(categories[0]?.id ?? "");
   const [neighborhoodId, setNeighborhoodId] = useState(neighborhoods[0]?.id ?? "");
-  const [languages, setLanguages] = useState<Array<"en" | "es" | "he">>(["en", "es"]);
+  const [languages, setLanguages] = useState<Array<"en" | "es" | "he" | "ru" | "ru">>(["en", "es"]);
   const [startingPriceUsd, setStartingPriceUsd] = useState("80");
   const [firstServiceTitle, setFirstServiceTitle] = useState("");
   const [firstServiceDescription, setFirstServiceDescription] = useState("");
@@ -39,7 +39,7 @@ export function OnboardingWizard({
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const toggleLang = (lang: "en" | "es" | "he") => {
+  const toggleLang = (lang: "en" | "es" | "he" | "ru") => {
     setLanguages((prev) =>
       prev.includes(lang) ? (prev.length > 1 ? prev.filter((l) => l !== lang) : prev) : [...prev, lang]
     );
@@ -153,7 +153,7 @@ export function OnboardingWizard({
             <div>
               <label className="mb-1 block text-xs font-semibold text-ink-700">Languages Spoken</label>
               <div className="flex gap-2">
-                {(["en", "es", "he"] as const).map((lang) => (
+                {(["en", "es", "he", "ru"] as const).map((lang) => (
                   <button
                     key={lang}
                     type="button"
@@ -164,7 +164,7 @@ export function OnboardingWizard({
                         : "border-sand-300 bg-white text-ink-600"
                     }`}
                   >
-                    {lang === "he" ? "עברית (Hebrew)" : lang === "es" ? "Español" : "English"}
+                    {lang === "he" ? "עברית (Hebrew)" : lang === "es" ? "Español" : lang === "ru" ? "Русский (Russian)" : "English"}
                   </button>
                 ))}
               </div>

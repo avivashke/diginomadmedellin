@@ -125,6 +125,7 @@ export default function SignupPage() {
                 <option value="en">English</option>
                 <option value="es">Español</option>
                 <option value="he">עברית (Hebrew)</option>
+                <option value="ru">Русский (Russian)</option>
               </Select>
             </div>
 

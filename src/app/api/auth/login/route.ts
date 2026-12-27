@@ -13,7 +13,7 @@ export const runtime = "edge";
 const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6),
-  locale: z.enum(["en", "es", "he"]).optional().default("en"),
+  locale: z.enum(["en", "es", "he", "ru"]).optional().default("en"),
 });
 
 export async function POST(request: Request) {

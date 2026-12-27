@@ -55,7 +55,7 @@ const leadSchema = z.object({
   bundleId: z.string().trim().max(80).optional(),
   preferredDate: z.string().trim().max(40).optional(),
   notes: z.string().trim().min(4).max(1500),
-  locale: z.enum(["en", "es", "he"]).optional().default("he"),
+  locale: z.enum(["en", "es", "he", "ru"]).optional().default("he"),
   // Honeypot fields — legitimate clients leave these empty
   website: z.string().max(200).optional(),
   honeypot: z.string().max(200).optional(),

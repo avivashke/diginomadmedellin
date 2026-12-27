@@ -13,7 +13,7 @@ const setupSchema = z.object({
   email: z.string().email(),
   setupCode: z.string().min(8),
   password: z.string().min(10, "Admin password must be at least 10 characters.").max(128),
-  locale: z.enum(["en", "es", "he"]).optional().default("he"),
+  locale: z.enum(["en", "es", "he", "ru"]).optional().default("he"),
 });
 
 function constantTimeEquals(a: string, b: string): boolean {

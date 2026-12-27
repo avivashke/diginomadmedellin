@@ -2,7 +2,7 @@ import type { Locale } from "@/i18n/config";
 
 export type InternalLink = { name: string; href: string };
 
-type CategoryName = { slug: string; name_en: string; name_es: string; name_he: string };
+type CategoryName = { slug: string; name_en: string; name_es: string; name_he: string; name_ru: string };
 
 export function providersPath(locale: Locale): string {
   return `/${locale}/providers`;
@@ -29,7 +29,13 @@ export function providerPath(locale: Locale, slug: string): string {
 }
 
 export function localizedCategoryName(locale: Locale, category: CategoryName): string {
-  return locale === "he" ? category.name_he : locale === "es" ? category.name_es : category.name_en;
+  return locale === "he"
+    ? category.name_he
+    : locale === "es"
+      ? category.name_es
+      : locale === "ru"
+        ? category.name_ru
+        : category.name_en;
 }
 
 export function allCategoryLinks(

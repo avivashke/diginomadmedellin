@@ -17,7 +17,7 @@ const signupSchema = z.object({
   fullName: z.string().min(2).max(100),
   email: z.string().email(),
   password: z.string().min(8).max(128),
-  preferredLanguage: z.enum(["en", "es", "he"]).default("en"),
+  preferredLanguage: z.enum(["en", "es", "he", "ru"]).default("en"),
   role: z.enum(["customer", "provider"]).default("customer"),
   consentAccepted: z.boolean().optional(),
   marketingOptIn: z.boolean().optional().default(false),

@@ -28,6 +28,7 @@ export const OG_LOCALES: Record<Locale, string> = {
   en: "en_US",
   es: "es_CO",
   he: "he_IL",
+  ru: "ru_RU",
 };
 
 export const OG_IMAGE = {
@@ -69,10 +70,10 @@ export const SEO_COPY: Record<Locale, LocaleSeoCopy> = {
   en: {
     homeTitle: "Verified Local Pros in Medellín for Digital Nomads & Expats",
     homeDescription:
-      "Compare 15+ vetted immigration lawyers, CPAs, handymen, Spanish tutors, drivers and relocation concierges in Medellín. Transparent USD prices, escrow-protected bookings, English · Spanish · Hebrew.",
+      "Compare 20 vetted immigration lawyers, CPAs, handymen, Spanish tutors, drivers and relocation concierges in Medellín. Transparent USD prices, escrow-protected bookings, English · Spanish · Hebrew · Russian.",
     homeAnswer:
-      "ColomBase is a trilingual marketplace that connects foreigners living in or moving to Medellín with identity-verified Colombian service providers — immigration lawyers, accountants, real-estate attorneys, handymen, Spanish tutors, sworn translators, private drivers, dentists and cleaners. Every provider is manually vetted, prices are published in USD, and payments stay in escrow until the job is done.",
-    providersTitle: "Verified Service Providers in Medellín — Prices, Reviews & Languages",
+      "ColomBase is a multilingual marketplace that connects foreigners living in or moving to Medellín with identity-verified Colombian service providers — immigration lawyers, accountants, real-estate attorneys, handymen, Spanish tutors, sworn translators, private drivers, dentists and cleaners. Every provider is manually vetted, prices are published in USD, and payments stay in escrow until the job is done.",
+    providersTitle: "Verified Service Providers in Medellín — Prices & Languages",
     providersDescription:
       "Filter vetted Medellín providers by category, neighborhood (El Poblado, Laureles, Envigado, Belén, Sabaneta, Centro), spoken language, budget and rating. Fixed USD prices and escrow protection.",
     bundlesTitle: "Medellín Relocation Bundles — Visa, Housing & Soft-Landing Packages",
@@ -83,13 +84,13 @@ export const SEO_COPY: Record<Locale, LocaleSeoCopy> = {
       "Answers about how ColomBase verifies local providers in Medellín, how escrow payments and the 12% fee work, which languages and neighborhoods are covered, and how Digital Nomad Visa filings are handled.",
     cityTitle: (city) => `Verified Local Services in ${city} for Expats & Digital Nomads`,
     cityDescription: (city) =>
-      `Browse vetted immigration lawyers, accountants, handymen, tutors, drivers and relocation concierges across ${city}'s top expat neighborhoods — fixed USD pricing, verified reviews and escrow protection.`,
-    categoryTitle: (category) => `${category} in Medellín — Vetted Providers, USD Prices & Reviews`,
+      `Browse vetted immigration lawyers, accountants, handymen, tutors, drivers and relocation concierges across ${city}'s top expat neighborhoods — fixed USD pricing and escrow protection.`,
+    categoryTitle: (category) => `${category} in Medellín — Vetted Providers & USD Prices`,
     categoryDescription: (category, count) =>
       `${count} verified ${category.toLowerCase()} providers in Medellín, Colombia. Compare prices, languages, neighborhoods and escrow-protected bookings on ColomBase.`,
     providerTitle: (name, category, city) => `${name} — ${category} in ${city}`,
     providerDescription: (name, category, city, price) =>
-      `${name} is a verified ${category.toLowerCase()} provider in ${city}, Colombia. Services from ${price}, transparent USD pricing, escrow-protected booking and verified customer reviews.`,
+      `${name} is a verified ${category.toLowerCase()} provider in ${city}, Colombia. Services from ${price}, transparent USD pricing and escrow-protected booking.`,
     labels: {
       home: "Home",
       providers: "Providers",
@@ -114,10 +115,10 @@ export const SEO_COPY: Record<Locale, LocaleSeoCopy> = {
   es: {
     homeTitle: "Profesionales locales verificados en Medellín para nómadas y expats",
     homeDescription:
-      "Compara abogados de inmigración, contadores, técnicos, profesores de español, conductores y concierges de reubicación verificados en Medellín. Precios claros en USD, pagos en escrow y atención en inglés, español y hebreo.",
+      "Compara abogados de inmigración, contadores, técnicos, profesores de español, conductores y concierges de reubicación verificados en Medellín. Precios claros en USD, pagos en escrow y atención en inglés, español, hebreo y ruso.",
     homeAnswer:
-      "ColomBase es un marketplace trilingüe que conecta a extranjeros que viven o llegan a Medellín con prestadores de servicios colombianos verificados: abogados de inmigración, contadores, abogados inmobiliarios, técnicos, profesores de español, traductores oficiales, conductores privados, odontólogos y personal de limpieza. Cada perfil se revisa manualmente, los precios se publican en USD y el pago queda en escrow hasta terminar el servicio.",
-    providersTitle: "Prestadores verificados en Medellín — Precios, reseñas e idiomas",
+      "ColomBase es un marketplace multilingüe que conecta a extranjeros que viven o llegan a Medellín con prestadores de servicios colombianos verificados: abogados de inmigración, contadores, abogados inmobiliarios, técnicos, profesores de español, traductores oficiales, conductores privados, odontólogos y personal de limpieza. Cada perfil se revisa manualmente, los precios se publican en USD y el pago queda en escrow hasta terminar el servicio.",
+    providersTitle: "Prestadores verificados en Medellín — Precios e idiomas",
     providersDescription:
       "Filtra prestadores verificados de Medellín por categoría, barrio (El Poblado, Laureles, Envigado, Belén, Sabaneta, Centro), idioma, presupuesto y calificación. Precios fijos en USD y protección escrow.",
     bundlesTitle: "Paquetes de reubicación en Medellín — Visa, vivienda y llegada",
@@ -128,13 +129,13 @@ export const SEO_COPY: Record<Locale, LocaleSeoCopy> = {
       "Respuestas sobre cómo ColomBase verifica a los prestadores en Medellín, cómo funcionan el escrow y la comisión del 12%, qué idiomas y barrios cubrimos y cómo se tramita la Visa Nómada Digital.",
     cityTitle: (city) => `Servicios locales verificados en ${city} para expats y nómadas`,
     cityDescription: (city) =>
-      `Encuentra abogados, contadores, técnicos, profesores y concierges verificados en los mejores barrios de ${city} — precios fijos en USD, reseñas verificadas y pago en escrow.`,
+      `Encuentra abogados, contadores, técnicos, profesores y concierges verificados en los mejores barrios de ${city} — precios fijos en USD y pago en escrow.`,
     categoryTitle: (category) => `${category} en Medellín — Prestadores verificados y precios en USD`,
     categoryDescription: (category, count) =>
       `${count} prestadores verificados de ${category.toLowerCase()} en Medellín, Colombia. Compara precios, idiomas, barrios y reserva con protección escrow en ColomBase.`,
     providerTitle: (name, category, city) => `${name} — ${category} en ${city}`,
     providerDescription: (name, category, city, price) =>
-      `${name} es un prestador verificado de ${category.toLowerCase()} en ${city}, Colombia. Servicios desde ${price}, precios claros en USD, reserva con escrow y reseñas verificadas.`,
+      `${name} es un prestador verificado de ${category.toLowerCase()} en ${city}, Colombia. Servicios desde ${price}, precios claros en USD y reserva con escrow.`,
     labels: {
       home: "Inicio",
       providers: "Prestadores",
@@ -159,10 +160,10 @@ export const SEO_COPY: Record<Locale, LocaleSeoCopy> = {
   he: {
     homeTitle: "בעלי מקצוע מקומיים מאומתים במדיין לנוודים דיגיטליים ומתיישבים",
     homeDescription:
-      "השוואת עורכי דין להגירה, רואי חשבון, הנדימן, מורי ספרדית, נהגים וקונסיירז' רילוקיישן מאומתים במדיין. מחירים שקופים בדולר, תשלום בנאמנות (Escrow) וממשק בעברית, אנגלית וספרדית.",
+      "השוואת עורכי דין להגירה, רואי חשבון, הנדימן, מורי ספרדית, נהגים וקונסיירז' רילוקיישן מאומתים במדיין. מחירים שקופים בדולר, תשלום בנאמנות (Escrow) וממשק בעברית, אנגלית, ספרדית ורוסית.",
     homeAnswer:
-      "ColomBase היא זירת שירותים תלת־לשונית שמחברת ישראלים וזרים החיים במדיין או עוברים אליה עם בעלי מקצוע קולומביאנים מאומתים: עורכי דין להגירה, רואי חשבון, עורכי דין לנדל\"ן, הנדימן, מורי ספרדית, מתרגמים מוסמכים, נהגים פרטיים, רופאי שיניים ומנקי דירות. כל בעל מקצוע נבדק ידנית, המחירים מפורסמים בדולר, והתשלום נשמר בנאמנות עד לסיום העבודה.",
-    providersTitle: "בעלי מקצוע מאומתים במדיין — מחירים, ביקורות ושפות",
+      "ColomBase היא זירת שירותים רב־לשונית שמחברת ישראלים וזרים החיים במדיין או עוברים אליה עם בעלי מקצוע קולומביאנים מאומתים: עורכי דין להגירה, רואי חשבון, עורכי דין לנדל\"ן, הנדימן, מורי ספרדית, מתרגמים מוסמכים, נהגים פרטיים, רופאי שיניים ומנקי דירות. כל בעל מקצוע נבדק ידנית, המחירים מפורסמים בדולר, והתשלום נשמר בנאמנות עד לסיום העבודה.",
+    providersTitle: "בעלי מקצוע מאומתים במדיין — מחירים ושפות",
     providersDescription:
       "סינון בעלי מקצוע מאומתים במדיין לפי קטגוריה, שכונה (פובלאדו, לאורלס, אנויגאדו, בלן, סבנטה, סנטרו), שפה, תקציב ודירוג. מחירים קבועים בדולר והגנת Escrow.",
     bundlesTitle: "חבילות רילוקיישן למדיין — ויזה, דיור ונחיתה רכה",
@@ -173,13 +174,13 @@ export const SEO_COPY: Record<Locale, LocaleSeoCopy> = {
       "תשובות על אופן אימות בעלי המקצוע במדיין, איך עובד תשלום ה-Escrow ועמלת הפלטפורמה (12%), אילו שפות ושכונות מכוסות ואיך מטופלת בקשת ויזת נווד דיגיטלי.",
     cityTitle: (city) => `שירותים מקומיים מאומתים ב${city} לזרים ולנוודים דיגיטליים`,
     cityDescription: (city) =>
-      `עורכי דין, רואי חשבון, הנדימן, מורים וקונסיירז' מאומתים בשכונות המובילות של ${city} — מחירים קבועים בדולר, ביקורות מאומתות והגנת Escrow.`,
+      `עורכי דין, רואי חשבון, הנדימן, מורים וקונסיירז' מאומתים בשכונות המובילות של ${city} — מחירים קבועים בדולר והגנת Escrow.`,
     categoryTitle: (category) => `${category} במדיין — בעלי מקצוע מאומתים ומחירים בדולר`,
     categoryDescription: (category, count) =>
       `${count} בעלי מקצוע מאומתים בתחום ${category} במדיין, קולומביה. השוואת מחירים, שפות, שכונות והזמנה עם הגנת Escrow ב-ColomBase.`,
     providerTitle: (name, category, city) => `${name} — ${category} ב${city}`,
     providerDescription: (name, category, city, price) =>
-      `${name} הוא בעל מקצוע מאומת בתחום ${category} ב${city}, קולומביה. שירותים החל מ-${price}, מחירים שקופים בדולר, הזמנה עם Escrow וביקורות מאומתות.`,
+      `${name} הוא בעל מקצוע מאומת בתחום ${category} ב${city}, קולומביה. שירותים החל מ-${price}, מחירים שקופים בדולר והזמנה עם Escrow.`,
     labels: {
       home: "דף הבית",
       providers: "בעלי מקצוע",
@@ -199,6 +200,51 @@ export const SEO_COPY: Record<Locale, LocaleSeoCopy> = {
       "מורה לספרדית במדיין",
       "קונסיירז' רילוקיישן מדיין",
       "שירותים בעברית בקולומביה",
+    ],
+  },
+  ru: {
+    homeTitle: "Проверенные местные специалисты в Медельине для цифровых кочевников и экспатов",
+    homeDescription:
+      "Сравните 20 проверенных иммиграционных адвокатов, бухгалтеров, мастеров по ремонту, преподавателей испанского, водителей и консьержей по релокации в Медельине. Прозрачные цены в долларах США, бронирование с защитой эскроу, интерфейс на английском, испанском, иврите и русском.",
+    homeAnswer:
+      "ColomBase — это многоязычный маркетплейс, который соединяет иностранцев, живущих в Медельине или переезжающих туда, с колумбийскими исполнителями услуг с подтверждённой личностью: иммиграционными адвокатами, бухгалтерами, юристами по недвижимости, мастерами по ремонту, преподавателями испанского, присяжными переводчиками, частными водителями, стоматологами и специалистами по уборке. Каждый исполнитель проходит ручную проверку, цены публикуются в долларах США, а платежи хранятся на эскроу до завершения работы.",
+    providersTitle: "Проверенные исполнители услуг в Медельине — цены и языки",
+    providersDescription:
+      "Фильтруйте проверенных исполнителей в Медельине по категории, району (Эль-Побладо, Лаурелес, Энвигадо, Белен, Сабанета, Сентро), языку общения, бюджету и рейтингу. Фиксированные цены в долларах США и защита эскроу.",
+    bundlesTitle: "Пакеты релокации в Медельин — виза, жильё и мягкая посадка",
+    bundlesDescription:
+      "Пакеты релокации в Медельин по фиксированной цене: трансфер из аэропорта, SIM-карта, проверенный поиск квартиры, оформление визы цифрового кочевника и подготовка квартиры для удалённой работы — одна гарантированная цена и защита эскроу.",
+    faqTitle: "FAQ ColomBase — проверка, эскроу, цены и визы в Колумбии",
+    faqDescription:
+      "Ответы о том, как ColomBase проверяет местных исполнителей в Медельине, как работают платежи через эскроу и комиссия 12%, какие языки и районы охвачены и как оформляется виза цифрового кочевника.",
+    cityTitle: (city) => `Проверенные местные услуги в городе ${city} для экспатов и цифровых кочевников`,
+    cityDescription: (city) =>
+      `Проверенные иммиграционные адвокаты, бухгалтеры, мастера, преподаватели, водители и консьержи по релокации в лучших районах для экспатов города ${city} — фиксированные цены в долларах США и защита эскроу.`,
+    categoryTitle: (category) => `${category} в Медельине — проверенные исполнители и цены в USD`,
+    categoryDescription: (category, count) =>
+      `${count} проверенных исполнителей в категории «${category}» в Медельине, Колумбия. Сравнивайте цены, языки, районы и бронируйте с защитой эскроу на ColomBase.`,
+    providerTitle: (name, category, city) => `${name} — ${category} в городе ${city}`,
+    providerDescription: (name, category, city, price) =>
+      `${name} — проверенный исполнитель в категории «${category}» в городе ${city}, Колумбия. Услуги от ${price}, прозрачные цены в долларах США и бронирование с защитой эскроу.`,
+    labels: {
+      home: "Главная",
+      providers: "Исполнители",
+      bundles: "Пакеты релокации",
+      faq: "Вопросы и ответы",
+      city: "Каталог Медельина",
+      organization: "ColomBase",
+      contact: "Поддержка",
+    },
+    keywords: [
+      "услуги для экспатов в Медельине",
+      "проверенные исполнители Медельин",
+      "цифровой кочевник Медельин",
+      "иммиграционный адвокат Медельин",
+      "виза цифрового кочевника Колумбия",
+      "русскоязычные услуги в Колумбии",
+      "преподаватель испанского Медельин",
+      "консьерж по релокации Медельин",
+      "мастер по ремонту Медельин",
     ],
   },
 };
@@ -289,18 +335,18 @@ export function organizationJsonLd(): Json {
     logo: { "@type": "ImageObject", url: `${base}/icons/icon-512.png`, width: 512, height: 512 },
     image: `${base}${OG_IMAGE_PATH}`,
     description:
-      "Trilingual marketplace connecting foreigners in Medellín, Colombia with identity-verified local service providers such as immigration lawyers, accountants, handymen, Spanish tutors and relocation concierges.",
+      "Multilingual marketplace connecting foreigners in Medellín, Colombia with identity-verified local service providers such as immigration lawyers, accountants, handymen, Spanish tutors and relocation concierges.",
     foundingLocation: { "@type": "Place", name: "Medellín, Antioquia, Colombia" },
     areaServed: [
       { "@type": "City", name: "Medellín" },
     ],
-    knowsLanguage: ["en", "es", "he"],
+    knowsLanguage: ["en", "es", "he", "ru"],
     contactPoint: [
       {
         "@type": "ContactPoint",
         contactType: "customer support",
         email: "support@colombase.co",
-        availableLanguage: ["en", "es", "he"],
+        availableLanguage: ["en", "es", "he", "ru"],
       },
     ],
   };

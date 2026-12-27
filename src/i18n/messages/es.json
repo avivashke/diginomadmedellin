@@ -26,7 +26,7 @@
     "statProviders": "Pros Verificados",
     "statCategories": "Categorías",
     "statEscrow": "Pago en Escrow",
-    "statLanguages": "EN · ES · HE"
+    "statLanguages": "EN · ES · HE · RU"
   },
   "home": {
     "categoriesTitle": "Categorías Populares",
@@ -34,7 +34,7 @@
     "viewAll": "Ver todos los proveedores",
     "howTitle": "Cómo Funciona ColomBase",
     "step1Title": "1. Explora Profesionales Verificados",
-    "step1Desc": "Compara proveedores en Medellín por idioma, barrio, precios claros y reseñas reales.",
+    "step1Desc": "Compara prestadores verificados de Medellín por idioma, barrio y precios transparentes.",
     "step2Title": "2. Reserva con Protección Escrow",
     "step2Desc": "Solicita cotización o reserva un servicio a precio fijo. Tu pago queda protegido hasta la entrega.",
     "step3Title": "3. Confirma y Califica",
@@ -48,8 +48,8 @@
     "trust2Desc": "Sin sobrecargos. Precios fijos en USD desde el principio con comisión fija del 12%.",
     "trust3Title": "Pagos Seguros estilo Escrow",
     "trust3Desc": "El dinero se retiene al reservar y se libera cuando confirmas (o tras 14 días sin disputa).",
-    "trust4Title": "Inglés, Español y Hebreo",
-    "trust4Desc": "Filtra proveedores según tu idioma y navega la plataforma en EN, ES o HE.",
+    "trust4Title": "Inglés, español, hebreo y ruso",
+    "trust4Desc": "Filtra prestadores que hablan tu idioma y usa la plataforma en EN, ES, HE o RU.",
     "faqTitle": "Preguntas Frecuentes",
     "faq1Q": "¿Cómo se verifican los proveedores?",
     "faq1A": "Nuestro equipo revisa la cédula colombiana, tarjetas profesionales (como registro de abogados o contadores) y referencias locales antes de aprobar cada perfil.",
@@ -58,7 +58,14 @@
     "faq3Q": "¿Funcionan en otras ciudades de Colombia?",
     "faq3A": "Comenzamos en Medellín (El Poblado, Laureles, Envigado, Belén, Sabaneta, Centro) y la arquitectura está lista para Bogotá, Cartagena y Cali.",
     "faq4Q": "¿Cómo puedo unirme como proveedor local?",
-    "faq4A": "Regístrate como Proveedor de Servicios, completa el formulario de verificación con tus documentos y revisaremos tu solicitud en menos de 48 horas."
+    "faq4A": "Regístrate como Proveedor de Servicios, completa el formulario de verificación con tus documentos y revisaremos tu solicitud en menos de 48 horas.",
+    "featuredTitle": "Prestadores destacados en Medellín",
+    "featuredSubtitle": "Perfiles con identidad verificada, precios claros en USD desde el inicio y reserva protegida con escrow.",
+    "aeoProviders": "Prestadores",
+    "aeoCategories": "Categorías",
+    "aeoFee": "Comisión de plataforma",
+    "aeoPayout": "Liberación del pago",
+    "bundlesBadge": "Paquetes concierge"
   },
   "search": {
     "title": "Proveedores Verificados en Medellín",
@@ -112,5 +119,23 @@
     "terms": "Términos de Servicio (Borrador)",
     "privacy": "Política de Privacidad (Borrador)",
     "rights": "Todos los derechos reservados. Impulsado por Cloudflare Pages y D1."
+  },
+  "city": {
+    "providersLabel": "Prestadores verificados",
+    "neighborhoodsLabel": "Barrios cubiertos",
+    "languagesLabel": "Idiomas disponibles",
+    "bookHeading": "¿Qué servicios verificados puedes reservar en {city}?",
+    "bookBody": "En ColomBase puedes comparar {providers} prestadores verificados en {neighborhoods} barrios de {city}, ver precios fijos en USD y enviar una solicitud de reserva.",
+    "popularHeading": "Servicios populares en {city}",
+    "expandingTitle": "Expansión por Colombia",
+    "liveLabel": "Activo",
+    "soonLabel": "Muy pronto",
+    "comingSoonTitle": "ColomBase llega muy pronto a {city}",
+    "comingSoonBody": "Estamos construyendo nuestra red de prestadores verificados en {city}. Hoy operamos en Medellín: explora los prestadores verificados allí o vuelve pronto.",
+    "comingSoonCta": "Ver prestadores en Medellín"
+  },
+  "bundles": {
+    "badge": "Concierge de reubicación a precio fijo",
+    "escrowNote": "100% protegido con escrow · Gestionado por ColomBase Medellín"
   }
 }

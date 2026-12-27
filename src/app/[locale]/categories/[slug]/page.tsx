@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getDictionary, type Locale } from "@/i18n";
+import { categoryDescription, categoryName as pickCategoryName } from "@/i18n/pick";
 import { listCategories, searchProviders } from "@/lib/db/queries";
 import { ProviderCard } from "@/components/marketplace/ProviderCard";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -12,8 +13,8 @@ import { bundlesPath, cityPath, faqPath } from "@/lib/internal-links";
 
 export const runtime = "edge";
 
-function categoryName(locale: Locale, category: { name_en: string; name_es: string; name_he: string }) {
-  return locale === "he" ? category.name_he : locale === "es" ? category.name_es : category.name_en;
+function categoryName(locale: Locale, category: Parameters<typeof pickCategoryName>[1]) {
+  return pickCategoryName(locale, category);
 }
 
 export async function generateMetadata({
@@ -97,9 +98,7 @@ export default async function CategoryPage({
       <h1 className="font-display text-3xl font-bold text-ink-900">
         {heading}
       </h1>
-      {safeLocale === "en" && (
-        <p className="mt-2 max-w-2xl text-sm text-ink-500">{category.description_en}</p>
-      )}
+      <p className="mt-2 max-w-2xl text-sm text-ink-500">{categoryDescription(safeLocale, category)}</p>
       <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-700">{intro}</p>
 
       <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">

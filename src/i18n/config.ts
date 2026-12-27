@@ -1,4 +1,4 @@
-export const LOCALES = ["en", "es", "he"] as const;
+export const LOCALES = ["en", "es", "he", "ru"] as const;
 export type Locale = (typeof LOCALES)[number];
 
 export const DEFAULT_LOCALE: Locale = "en";
@@ -15,4 +15,5 @@ export const LOCALE_LABELS: Record<Locale, string> = {
   en: "English",
   es: "Español",
   he: "עברית",
+  ru: "Русский",
 };

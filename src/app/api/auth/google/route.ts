@@ -23,8 +23,8 @@ const SETUP_HINT =
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const localeParam = (url.searchParams.get("locale") ?? "en") as "en" | "es" | "he";
-  const locale = ["en", "es", "he"].includes(localeParam) ? localeParam : "en";
+  const localeParam = (url.searchParams.get("locale") ?? "en") as "en" | "es" | "he" | "ru";
+  const locale = ["en", "es", "he", "ru"].includes(localeParam) ? localeParam : "en";
 
   if (!isGoogleConfigured()) {
     return NextResponse.json({ error: SETUP_HINT, configured: false }, { status: 503 });

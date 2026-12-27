@@ -22,7 +22,7 @@ const onboardingSchema = z.object({
   bio: z.string().min(20).max(2000),
   categoryId: z.string().min(2),
   neighborhoodId: z.string().min(2),
-  languages: z.array(z.enum(["en", "es", "he"])).min(1),
+  languages: z.array(z.enum(["en", "es", "he", "ru"])).min(1),
   startingPriceUsd: z.number().min(10).max(50000),
   responseTimeHours: z.number().min(1).max(72).default(4),
   availabilityNote: z.string().min(3).max(160).default("Mon-Fri 9:00-18:00 COT"),

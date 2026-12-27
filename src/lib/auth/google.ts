@@ -129,7 +129,7 @@ export async function fetchGoogleProfile(accessToken: string): Promise<GooglePro
 export interface SealedOAuthState {
   state: string;
   verifier: string;
-  locale: "en" | "es" | "he";
+  locale: "en" | "es" | "he" | "ru";
   exp: number;
 }
 
@@ -165,7 +165,7 @@ export async function openOAuthState(token: string): Promise<SealedOAuthState | 
   try {
     const parsed = JSON.parse(new TextDecoder().decode(b64urlDecode(body))) as SealedOAuthState;
     if (!parsed.state || !parsed.verifier || Date.now() > parsed.exp) return null;
-    if (!["en", "es", "he"].includes(parsed.locale)) return null;
+    if (!["en", "es", "he", "ru"].includes(parsed.locale)) return null;
     return parsed;
   } catch {
     return null;

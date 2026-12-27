@@ -51,7 +51,7 @@ export async function GET() {
 
 const updateSchema = z.object({
   fullName: z.string().min(2).max(100).optional(),
-  preferredLanguage: z.enum(["en", "es", "he"]).optional(),
+  preferredLanguage: z.enum(["en", "es", "he", "ru"]).optional(),
   phone: z.string().max(40).optional(),
   currentPassword: z.string().optional(),
   newPassword: z.string().min(8).max(128).optional(),

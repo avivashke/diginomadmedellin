@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { getDictionary, type Locale } from "@/i18n";
+import { bundleDescription, bundleItemLabel, bundleTitle, categoryDescription, categoryName } from "@/i18n/pick";
 import { listBundles, listCategories, searchProviders } from "@/lib/db/queries";
 import { ProviderCard } from "@/components/marketplace/ProviderCard";
 import { Badge, Card } from "@/components/ui/primitives";
@@ -133,19 +134,19 @@ export default async function HomePage({
           </div>
           <dl className="grid grid-cols-2 gap-4 rounded-2xl border border-sand-300/80 bg-sand-50 p-5 text-sm">
             <div>
-              <dt className="text-xs uppercase tracking-wide text-ink-500">Providers</dt>
+              <dt className="text-xs uppercase tracking-wide text-ink-500">{dict.home.aeoProviders}</dt>
               <dd className="mt-1 font-display text-2xl font-bold text-emerald-900">{providers.length}</dd>
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-wide text-ink-500">Categories</dt>
+              <dt className="text-xs uppercase tracking-wide text-ink-500">{dict.home.aeoCategories}</dt>
               <dd className="mt-1 font-display text-2xl font-bold text-emerald-900">{categories.length}</dd>
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-wide text-ink-500">Platform fee</dt>
+              <dt className="text-xs uppercase tracking-wide text-ink-500">{dict.home.aeoFee}</dt>
               <dd className="mt-1 font-display text-2xl font-bold text-emerald-900">12%</dd>
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-wide text-ink-500">Payout release</dt>
+              <dt className="text-xs uppercase tracking-wide text-ink-500">{dict.home.aeoPayout}</dt>
               <dd className="mt-1 font-display text-2xl font-bold text-emerald-900">14 days</dd>
             </div>
           </dl>
@@ -171,8 +172,7 @@ export default async function HomePage({
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {categories.map((cat) => {
-            const name =
-              safeLocale === "he" ? cat.name_he : safeLocale === "es" ? cat.name_es : cat.name_en;
+            const name = categoryName(safeLocale, cat);
             return (
               <Link
                 key={cat.id}
@@ -182,7 +182,7 @@ export default async function HomePage({
                 <div className="font-semibold text-ink-900 group-hover:text-terracotta-600">
                   {name}
                 </div>
-                <p className="mt-1.5 line-clamp-2 text-xs text-ink-500">{cat.description_en}</p>
+                <p className="mt-1.5 line-clamp-2 text-xs text-ink-500">{categoryDescription(safeLocale, cat)}</p>
               </Link>
             );
           })}
@@ -194,10 +194,10 @@ export default async function HomePage({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="font-display text-2xl font-bold text-ink-900 sm:text-3xl">
-              Top Verified Pros in Medellín
+              {dict.home.featuredTitle}
             </h2>
             <p className="mt-1.5 text-sm text-ink-500">
-              Identity-checked, reviewed by foreigners, transparent upfront USD rates.
+              {dict.home.featuredSubtitle}
             </p>
           </div>
           <Link
@@ -219,7 +219,7 @@ export default async function HomePage({
       <section className="border-y border-sand-300/70 bg-sand-50 py-16">
         <div className="container-page">
           <div className="max-w-2xl">
-            <Badge variant="terracotta">Concierge Packages</Badge>
+            <Badge variant="terracotta">{dict.home.bundlesBadge}</Badge>
             <h2 className="mt-3 font-display text-2xl font-bold text-ink-900 sm:text-3xl">
               {dict.home.bundlesTitle}
             </h2>
@@ -228,18 +228,8 @@ export default async function HomePage({
 
           <div className="mt-8 grid gap-6 lg:grid-cols-3">
             {bundles.map((bundle) => {
-              const title =
-                safeLocale === "he"
-                  ? bundle.title_he
-                  : safeLocale === "es"
-                    ? bundle.title_es
-                    : bundle.title_en;
-              const desc =
-                safeLocale === "he"
-                  ? bundle.description_he
-                  : safeLocale === "es"
-                    ? bundle.description_es
-                    : bundle.description_en;
+              const title = bundleTitle(safeLocale, bundle);
+              const desc = bundleDescription(safeLocale, bundle);
               return (
                 <Card key={bundle.id} className="flex flex-col justify-between p-6">
                   <div>
@@ -255,11 +245,7 @@ export default async function HomePage({
                         <li key={item.id} className="flex items-start gap-2">
                           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
                           <span>
-                            {safeLocale === "he"
-                              ? item.label_he
-                              : safeLocale === "es"
-                                ? item.label_es
-                                : item.label_en}
+                            {bundleItemLabel(safeLocale, item)}
                           </span>
                         </li>
                       ))}

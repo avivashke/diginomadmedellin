@@ -17,7 +17,7 @@ const createBookingSchema = z.object({
   bundleId: z.string().optional(),
   preferredDate: z.string().max(40).optional(),
   notes: z.string().trim().min(4).max(1500),
-  locale: z.enum(["en", "es", "he"]).optional().default("he"),
+  locale: z.enum(["en", "es", "he", "ru"]).optional().default("he"),
 });
 
 export async function GET() {

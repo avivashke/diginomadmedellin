@@ -92,7 +92,7 @@ export interface SessionPayload {
   role: "customer" | "provider" | "admin";
   email: string;
   name: string;
-  lang: "en" | "es" | "he";
+  lang: "en" | "es" | "he" | "ru";
   exp: number;
 }
 

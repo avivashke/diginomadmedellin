@@ -50,6 +50,7 @@ export default async function CityLandingPage({
   const city = cities.find((c) => c.slug === slug);
   if (!city) notFound();
 
+  const isComingSoon = city.active !== 1 || providers.length === 0;
   const languages = Array.from(new Set(providers.flatMap((p) => p.languages)));
   // One crumb list drives both the JSON-LD and the visible breadcrumb.
   const crumbs = [
@@ -92,17 +93,34 @@ export default async function CityLandingPage({
       </h1>
       <p className="mt-2 max-w-2xl text-sm text-ink-500">{copy.cityDescription(city.name)}</p>
 
+      {isComingSoon ? (
+        <Card className="mt-8 max-w-3xl p-6">
+          <h2 className="font-display text-xl font-bold text-ink-900">
+            {dict.city.comingSoonTitle.replace("{city}", city.name)}
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-ink-700">
+            {dict.city.comingSoonBody.replace("{city}", city.name)}
+          </p>
+          <Link
+            href={`/${safeLocale}/cities/medellin`}
+            className="mt-5 inline-block rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-900"
+          >
+            {dict.city.comingSoonCta} →
+          </Link>
+        </Card>
+      ) : (
+      <>
       <div className="mt-5 grid gap-4 rounded-2xl border border-sand-300/80 bg-sand-50 p-5 text-sm text-ink-700 sm:grid-cols-3">
         <div>
-          <div className="text-xs uppercase tracking-wide text-ink-500">Verified providers</div>
+          <div className="text-xs uppercase tracking-wide text-ink-500">{dict.city.providersLabel}</div>
           <div className="font-display text-2xl font-bold text-emerald-900">{providers.length}</div>
         </div>
         <div>
-          <div className="text-xs uppercase tracking-wide text-ink-500">Neighborhoods covered</div>
+          <div className="text-xs uppercase tracking-wide text-ink-500">{dict.city.neighborhoodsLabel}</div>
           <div className="font-display text-2xl font-bold text-emerald-900">{neighborhoods.length}</div>
         </div>
         <div>
-          <div className="text-xs uppercase tracking-wide text-ink-500">Languages available</div>
+          <div className="text-xs uppercase tracking-wide text-ink-500">{dict.city.languagesLabel}</div>
           <div className="font-display text-2xl font-bold text-emerald-900">
             {languages.map((l) => l.toUpperCase()).join(" · ") || "EN · ES"}
           </div>
@@ -111,29 +129,20 @@ export default async function CityLandingPage({
 
       <section className="mt-8 max-w-3xl">
         <h2 className="font-display text-xl font-bold text-ink-900">
-          {safeLocale === "es"
-            ? `¿Qué servicios verificados puedes reservar en ${city.name}?`
-            : safeLocale === "he"
-              ? `אילו שירותים מאומתים אפשר להזמין ב${city.name}?`
-              : `What verified services can you book in ${city.name}?`}
+          {dict.city.bookHeading.replace("{city}", city.name)}
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-ink-700">
-          {safeLocale === "es"
-            ? `En ColomBase puedes comparar ${providers.length} prestadores verificados en ${neighborhoods.length} barrios de ${city.name}, ver precios fijos en USD y enviar una solicitud de reserva.`
-            : safeLocale === "he"
-              ? `ב-ColomBase אפשר להשוות ${providers.length} בעלי מקצוע מאומתים ב-${neighborhoods.length} שכונות ב${city.name}, לראות מחירים קבועים בדולר ולשלוח בקשת הזמנה.`
-              : `On ColomBase you can compare ${providers.length} verified providers across ${neighborhoods.length} neighborhoods in ${city.name}, see fixed USD prices and send a booking request.`}
+          {dict.city.bookBody
+            .replace("{providers}", String(providers.length))
+            .replace("{neighborhoods}", String(neighborhoods.length))
+            .replace("{city}", city.name)}
         </p>
       </section>
 
       {categories.length > 0 && (
         <section className="mt-8" aria-labelledby="city-services-heading">
           <h2 id="city-services-heading" className="font-display text-xl font-bold text-ink-900">
-            {safeLocale === "es"
-              ? `Servicios populares en ${city.name}`
-              : safeLocale === "he"
-                ? `שירותים פופולריים ב${city.name}`
-                : `Popular services in ${city.name}`}
+            {dict.city.popularHeading.replace("{city}", city.name)}
           </h2>
           <div className="mt-3 flex flex-wrap gap-2">
             {allCategoryLinks(safeLocale, categories).map((link) => (
@@ -176,13 +185,15 @@ export default async function CityLandingPage({
           <ProviderCard key={p.id} provider={p} locale={safeLocale} dict={dict} />
         ))}
       </div>
+      </>
+      )}
 
       <Card className="mt-12 p-6">
-        <h2 className="font-display text-lg font-bold text-ink-900">Expanding Across Colombia</h2>
+        <h2 className="font-display text-lg font-bold text-ink-900">{dict.city.expandingTitle}</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           {cities.map((c) => (
             <Badge key={c.id} variant={c.active ? "emerald" : "neutral"}>
-              {c.name} {c.active ? "(Live)" : "(Coming Soon)"}
+              {c.name} ({c.active ? dict.city.liveLabel : dict.city.soonLabel})
             </Badge>
           ))}
         </div>

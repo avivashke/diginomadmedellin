@@ -97,9 +97,9 @@ export async function searchProviders(filters: ProviderSearchFilters = {}): Prom
   if (filters.q && filters.q.trim().length > 0) {
     const like = `%${filters.q.trim().toLowerCase()}%`;
     clauses.push(
-      "(LOWER(p.display_name) LIKE ? OR LOWER(p.headline) LIKE ? OR LOWER(p.bio) LIKE ? OR LOWER(cat.name_en) LIKE ? OR LOWER(cat.name_es) LIKE ?)"
+      "(LOWER(p.display_name) LIKE ? OR LOWER(p.headline) LIKE ? OR LOWER(p.bio) LIKE ? OR LOWER(cat.name_en) LIKE ? OR LOWER(cat.name_es) LIKE ? OR LOWER(cat.name_he) LIKE ? OR LOWER(cat.name_ru) LIKE ?)"
     );
-    params.push(like, like, like, like, like);
+    params.push(like, like, like, like, like, like, like);
   }
 
   let orderBy = "p.verified_badge DESC, p.rating_avg DESC, p.review_count DESC";
@@ -111,6 +111,7 @@ export async function searchProviders(filters: ProviderSearchFilters = {}): Prom
     SELECT p.*,
       cat.slug AS category_slug, cat.name_en AS category_name_en,
       cat.name_es AS category_name_es, cat.name_he AS category_name_he,
+      cat.name_ru AS category_name_ru,
       ci.name AS city_name, ci.slug AS city_slug,
       nb.name AS neighborhood_name, nb.slug AS neighborhood_slug
     FROM providers p
@@ -136,6 +137,7 @@ export async function getProviderBySlug(slug: string): Promise<{
       `SELECT p.*,
         cat.slug AS category_slug, cat.name_en AS category_name_en,
         cat.name_es AS category_name_es, cat.name_he AS category_name_he,
+      cat.name_ru AS category_name_ru,
         ci.name AS city_name, ci.slug AS city_slug,
         nb.name AS neighborhood_name, nb.slug AS neighborhood_slug
        FROM providers p

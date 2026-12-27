@@ -1,8 +1,35 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { DEFAULT_LOCALE, isValidLocale } from "@/i18n/config";
+import { DEFAULT_LOCALE, isValidLocale, type Locale } from "@/i18n/config";
 
 const PUBLIC_FILE = /\.(.*)$/;
 const PROTECTED_SEGMENTS = ["dashboard", "provider", "admin", "settings", "bookings"];
+
+/**
+ * Language for a first (locale-less) visit: the visitor's saved cb_lang
+ * cookie wins; otherwise the best Accept-Language match; otherwise English.
+ */
+function detectLocale(request: NextRequest): Locale {
+  const cookie = request.cookies.get("cb_lang")?.value;
+  if (cookie && isValidLocale(cookie)) return cookie;
+
+  const header = request.headers.get("accept-language");
+  if (header) {
+    const ranked = header
+      .split(",")
+      .map((part) => {
+        const [tag, ...params] = part.trim().split(";");
+        const qParam = params.find((p) => p.trim().startsWith("q="));
+        const q = qParam ? Number.parseFloat(qParam.trim().slice(2)) : 1;
+        return { tag: tag.trim().toLowerCase(), q: Number.isNaN(q) ? 0 : q };
+      })
+      .sort((a, b) => b.q - a.q);
+    for (const { tag } of ranked) {
+      const primary = tag.split("-")[0];
+      if (isValidLocale(primary)) return primary;
+    }
+  }
+  return DEFAULT_LOCALE;
+}
 
 export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -22,7 +49,7 @@ export function middleware(request: NextRequest) {
 
   if (!firstSegment || !isValidLocale(firstSegment)) {
     const url = request.nextUrl.clone();
-    url.pathname = `/${DEFAULT_LOCALE}${pathname === "/" ? "" : pathname}`;
+    url.pathname = `/${detectLocale(request)}${pathname === "/" ? "" : pathname}`;
     return NextResponse.redirect(url);
   }
 

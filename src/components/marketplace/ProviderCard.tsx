@@ -3,6 +3,7 @@ import { BadgeCheck, Clock, MapPin, Star } from "lucide-react";
 import type { ProviderWithJoins } from "@/lib/db/types";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n";
+import { providerCategoryName } from "@/i18n/pick";
 import { Avatar, Badge, Card } from "@/components/ui/primitives";
 import { formatUsd } from "@/lib/utils";
 
@@ -10,6 +11,7 @@ const LANG_LABEL: Record<string, string> = {
   en: "EN",
   es: "ES",
   he: "עב",
+  ru: "RU",
 };
 
 export function ProviderCard({
@@ -21,12 +23,7 @@ export function ProviderCard({
   locale: Locale;
   dict: Dictionary;
 }) {
-  const categoryName =
-    locale === "he"
-      ? provider.category_name_he
-      : locale === "es"
-        ? provider.category_name_es
-        : provider.category_name_en;
+  const categoryName = providerCategoryName(locale, provider);
 
   return (
     <Card className="flex flex-col justify-between p-5 transition-all hover:-translate-y-0.5 hover:shadow-card">

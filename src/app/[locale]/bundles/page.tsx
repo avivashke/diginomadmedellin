@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckCircle2, ShieldCheck } from "lucide-react";
 import { getDictionary, type Locale } from "@/i18n";
+import { bundleDescription, bundleItemLabel, bundleTitle } from "@/i18n/pick";
 import { listBundles } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth/session";
 import { Badge, Card } from "@/components/ui/primitives";
@@ -41,7 +42,7 @@ export default async function BundlesPage({
   const [bundles, user] = await Promise.all([listBundles(true), getCurrentUser()]);
   const copy = seoCopy(safeLocale);
   const faqs = bundleFaqs(safeLocale);
-  const faqTitle = safeLocale === "es" ? "Preguntas frecuentes" : safeLocale === "he" ? "שאלות נפוצות" : "Frequently asked questions";
+  const faqTitle = dict.home.faqTitle;
   // One crumb list drives both the JSON-LD and the visible breadcrumb.
   const crumbs = [
     { name: copy.labels.home, path: "" },
@@ -58,18 +59,8 @@ export default async function BundlesPage({
             name: copy.bundlesTitle,
             description: copy.bundlesDescription,
             services: bundles.map((bundle) => ({
-              name:
-                safeLocale === "he"
-                  ? bundle.title_he
-                  : safeLocale === "es"
-                    ? bundle.title_es
-                    : bundle.title_en,
-              description:
-                safeLocale === "he"
-                  ? bundle.description_he
-                  : safeLocale === "es"
-                    ? bundle.description_es
-                    : bundle.description_en,
+              name: bundleTitle(safeLocale, bundle),
+              description: bundleDescription(safeLocale, bundle),
               priceUsd: bundle.price_cents / 100,
             })),
           }),
@@ -84,7 +75,7 @@ export default async function BundlesPage({
       </nav>
 
       <div className="max-w-2xl">
-        <Badge variant="terracotta">Fixed-Price Relocation Concierge</Badge>
+        <Badge variant="terracotta">{dict.bundles.badge}</Badge>
         <h1 className="mt-3 font-display text-3xl font-bold text-ink-900 sm:text-4xl">
           {dict.home.bundlesTitle}
         </h1>
@@ -93,14 +84,8 @@ export default async function BundlesPage({
 
       <div className="mt-10 grid gap-6 lg:grid-cols-3">
         {bundles.map((bundle) => {
-          const title =
-            safeLocale === "he" ? bundle.title_he : safeLocale === "es" ? bundle.title_es : bundle.title_en;
-          const desc =
-            safeLocale === "he"
-              ? bundle.description_he
-              : safeLocale === "es"
-                ? bundle.description_es
-                : bundle.description_en;
+          const title = bundleTitle(safeLocale, bundle);
+          const desc = bundleDescription(safeLocale, bundle);
           return (
             <Card key={bundle.id} className="flex flex-col justify-between p-6">
               <div>
@@ -116,11 +101,7 @@ export default async function BundlesPage({
                     <li key={item.id} className="flex items-start gap-2">
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
                       <span>
-                        {safeLocale === "he"
-                          ? item.label_he
-                          : safeLocale === "es"
-                            ? item.label_es
-                            : item.label_en}
+                        {bundleItemLabel(safeLocale, item)}
                       </span>
                     </li>
                   ))}
@@ -136,7 +117,7 @@ export default async function BundlesPage({
                 />
                 <p className="mt-2 flex items-center justify-center gap-1 text-[11px] text-ink-500">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
-                  100% Escrow Protected · Managed by ColomBase Medellín
+                  {dict.bundles.escrowNote}
                 </p>
               </div>
             </Card>

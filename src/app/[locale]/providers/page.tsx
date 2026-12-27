@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDictionary, type Locale } from "@/i18n";
+import { categoryName } from "@/i18n/pick";
 import { listCategories, listNeighborhoods, searchProviders } from "@/lib/db/queries";
 import { ProviderCard } from "@/components/marketplace/ProviderCard";
 import { Card } from "@/components/ui/primitives";
@@ -112,7 +113,7 @@ export default async function ProvidersSearchPage({
             <option value="">{dict.search.category}: {dict.search.all}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.slug}>
-                {safeLocale === "he" ? c.name_he : safeLocale === "es" ? c.name_es : c.name_en}
+                {categoryName(safeLocale, c)}
               </option>
             ))}
           </select>
@@ -139,6 +140,7 @@ export default async function ProvidersSearchPage({
             <option value="en">English</option>
             <option value="es">Español</option>
             <option value="he">עברית (Hebrew)</option>
+            <option value="ru">Русский (Russian)</option>
           </select>
 
           <input

@@ -13,7 +13,7 @@ export const runtime = "edge";
 const schema = z.object({
   email: z.string().email(),
   type: z.enum(["magic_link", "password_reset"]),
-  locale: z.enum(["en", "es", "he"]).optional().default("en"),
+  locale: z.enum(["en", "es", "he", "ru"]).optional().default("en"),
 });
 
 export async function POST(request: Request) {
